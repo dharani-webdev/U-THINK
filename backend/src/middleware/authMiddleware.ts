@@ -47,5 +47,28 @@ export const protect = async (
   }
 };
 
+/**
+ * Optional protection — extracts user if token exists, but doesn't block unauthenticated requests
+ */
+export const optionalProtect = async (
+  req: AuthRequest,
+  _res: Response,
+  next: NextFunction
+): Promise<void> => {
+  if (
+    req.headers.authorization &&
+    req.headers.authorization.startsWith('Bearer')
+  ) {
+    try {
+      const token = req.headers.authorization.split(' ')[1];
+      const decoded = jwt.verify(token, JWT_SECRET) as { id: string; email: string; name: string };
+      req.user = decoded;
+    } catch {
+      // Ignore token errors on optional routes
+    }
+  }
+  next();
+};
+
 export const verifyJwtToken = protect;
 export default protect;

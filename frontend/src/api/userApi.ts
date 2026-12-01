@@ -11,6 +11,8 @@ export interface UserProfile {
   id: string;
   name: string;
   email: string;
+  phoneNumber?: string;
+  phoneVerified?: boolean;
   dob?: string | null;
   gender?: string;
   state?: string;

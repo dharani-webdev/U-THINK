@@ -6,6 +6,10 @@ export interface IUser extends Document {
   name: string;
   email: string;
   password?: string;
+  phoneNumber?: string;
+  phoneVerified?: boolean;
+  otpCode?: string;
+  otpExpiresAt?: Date | null;
   // Basic personal
   dob?: Date;
   gender?: string;
@@ -26,6 +30,7 @@ export interface IUser extends Document {
   marks?: number;        // Percentage or CGPA
   languages?: string[];  // e.g. ['Telugu', 'English', 'Hindi']
   interests?: string[];  // e.g. ['Engineering', 'AI', 'Tech']
+  skills?: string[];     // e.g. ['Python', 'Data Structures', 'AutoCAD', 'React', 'Problem Solving']
   // Profile media & misc
   photoURL?: string;
   bio?: string;
@@ -56,6 +61,23 @@ const UserSchema = new Schema<IUser>(
       required: [true, 'Password is required'],
       minlength: [6, 'Password must be at least 6 characters'],
     },
+    phoneNumber: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    phoneVerified: {
+      type: Boolean,
+      default: false,
+    },
+    otpCode: {
+      type: String,
+      default: '',
+    },
+    otpExpiresAt: {
+      type: Date,
+      default: null,
+    },
     // Personal
     dob: { type: Date, default: null },
     gender: { type: String, default: '' },
@@ -76,6 +98,7 @@ const UserSchema = new Schema<IUser>(
     marks: { type: Number, default: null },
     languages: { type: [String], default: [] },
     interests: { type: [String], default: [] },
+    skills: { type: [String], default: [] },
     // Media & misc
     photoURL: { type: String, default: '' },
     bio: { type: String, default: '' },

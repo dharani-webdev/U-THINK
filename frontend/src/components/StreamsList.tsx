@@ -1,11 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { STREAMS_DATA } from '../data';
 import { StreamType, CourseDetail } from '../types';
 import { ENGINEERING_SPECIALIZATIONS_DATABASE, SpecializationInfo } from '../data/engineeringSpecializations';
 import { getCareerProfileDetails } from '../careerDetails';
-import { BookOpen, Calendar, HelpCircle, GraduationCap, CheckCircle2, ChevronRight, Minimize2, ListFilter, Sparkles, ArrowRight, Milestone, TrendingUp, ExternalLink, Layers, Award, ShieldCheck, Clock, Briefcase, School, Coins, ArrowUpRight, Search, Filter, Bookmark } from 'lucide-react';
+import {
+  BookOpen, Calendar, HelpCircle, GraduationCap, CheckCircle2, ChevronRight,
+  ChevronLeft, Minimize2, ListFilter, Sparkles, ArrowRight, ArrowLeft, Milestone,
+  TrendingUp, ExternalLink, Layers, Award, ShieldCheck, Clock, Briefcase, School,
+  Coins, ArrowUpRight, Search, Filter, Bookmark, Compass, Stethoscope, Wrench, Cpu,
+  Home as HomeIcon, X, Check, Scale, ArrowLeftRight
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useSavedPathways } from '../hooks/useSavedPathways';
+import { StreamComparison } from './StreamComparison';
 
 // Dynamic helper to construct structured high-level "Next Steps" roadmap towards elite college degrees and career destinations
 function getRoadmapForCourse(courseName: string, streamId: string) {
@@ -686,7 +695,7 @@ function getSubjectsAndExamsForCourse(courseName: string, streamId: string) {
         { name: "Commercial & Business Mathematics", desc: "Logarithms, matrices, standard deviation calculations, financial equations and indexes.", type: "core" as const },
         { name: "Computer Operations Lab", desc: "Structured databases, computerized spreadsheets (Excel/Tally), and financial data models.", type: "practical" as const }
       ];
-      
+
       const allCommerceExams = [
         { name: "CUET (UG)", type: "National Entrance", details: "Central Universities — B.Com, BBA, BA Economics. Mandatory for DU, JNU, BHU etc.", status: "Central Exam", link: "cuet.samarth.ac.in", bestFor: "All Commerce combos" },
         { name: "IPMAT", type: "National Entrance", details: "IIM Indore/Rohtak 5-year Integrated MBA (after 12th!)", status: "Elite Executive", link: "ipmat.ac.in", bestFor: "All Commerce combos (Mathematics is highly beneficial)" },
@@ -1136,7 +1145,7 @@ function getSubjectImage(subjectName: string): string {
   if (norm.includes('chemical')) {
     return "https://images.unsplash.com/photo-1532187863486-abf9d39d66e8?w=600&auto=format&fit=crop&q=80";
   }
-  
+
   // New Categories
   if (norm.includes('design') || norm.includes('animation') || norm.includes('multimedia') || norm.includes('photography') || norm.includes('film') || norm.includes('video') || norm.includes('vfx')) {
     return "https://images.unsplash.com/photo-1626785774573-4b799315345d?w=600&auto=format&fit=crop&q=80";
@@ -1166,7 +1175,7 @@ function getSubjectImage(subjectName: string): string {
   if (norm.includes('phys') || norm.includes('elect') || norm.includes('circuit') || norm.includes('frequency') || norm.includes('mechanic')) {
     return "https://images.unsplash.com/photo-1517420162514-99d3617b3b55?w=600&auto=format&fit=crop&q=80";
   }
-  
+
   // Fallback
   return "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600&auto=format&fit=crop&q=80";
 }
@@ -1183,7 +1192,7 @@ function getProjectImage(title: string): string {
 
 function getSubjectFullDetails(subjectName: string, subjectDesc: string, subjectType: string) {
   const name = subjectName.toLowerCase().trim();
-  
+
   // Specific Engineering Streams
   if (name === 'computer science engineering') {
     return {
@@ -1472,7 +1481,7 @@ function getSubjectFullDetails(subjectName: string, subjectDesc: string, subject
       ]
     };
   }
-  
+
   // Physics or electronics
   if (name.includes('phys') || name.includes('elect') || name.includes('circuit') || name.includes('frequency') || name.includes('mechanic')) {
     return {
@@ -1518,7 +1527,7 @@ function getSubjectFullDetails(subjectName: string, subjectDesc: string, subject
       ]
     };
   }
-  
+
   // Computer Science / Python / SQL / Coding
   if (name.includes('comput') || name.includes('cs') || name.includes('c++') || name.includes('python') || name.includes('sql') || name.includes('script') || name.includes('data') || name.includes('software') || name.includes('web')) {
     return {
@@ -1874,7 +1883,7 @@ interface GovtExam {
 
 function getGovtExamsForCombination(courseName: string): GovtExam[] {
   const name = courseName.toUpperCase();
-  
+
   // Science Streams
   if (name.includes('PCM') || name.includes('PCMC') || name.includes('PCME') || name.includes('PCMB') || name.includes('PCMS') || name.includes('PCB') || name.includes('PCBZ') || name.includes('PCBH')) {
     const exams: GovtExam[] = [
@@ -1929,7 +1938,7 @@ function getGovtExamsForCombination(courseName: string): GovtExam[] {
     ];
     return exams;
   }
-  
+
   // Commerce Streams
   if (name.includes('CEBA') || name.includes('SEBA') || name.includes('HEBA') || name.includes('ABMS') || name.includes('EBAC') || name.includes('BSBA') || name.includes('CSBA')) {
     return [
@@ -2071,7 +2080,7 @@ function getDegreeDetails(degreeName: string): DegreeFact {
   }
 
   const norm = degreeName.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  
+
   if (norm.includes('BE') || norm.includes('BTECH') || norm.includes('BACHELOROFENGINEERING') || norm.includes('BACHELOROFTECHNOLOGY')) {
     return {
       name: "B.E. / B.Tech",
@@ -2696,7 +2705,7 @@ function getDegreeDetails(degreeName: string): DegreeFact {
 
   // Fallback
   const isDegree = /^(B[A-Z]|M[A-Z]|BACHELOR|MASTER|DIPLOMA|PHD|MD|MS|MBBS|CA|CS|LLB|GNM|ANM|DMLT|DOTT)\b/i.test(degreeName) || degreeName.length <= 5;
-  
+
   if (!isDegree) {
     return {
       name: degreeName,
@@ -3190,7 +3199,7 @@ function getDiplomaDetails(subjectName: string) {
     let role2 = "Plant Automation Supervisor";
     let role3 = "Quality Assurance Auditor";
     let role4 = "Maintenance & Site In-charge";
-    
+
     if (norm.includes('civil')) {
       role1 = "Structural CAD Drafter";
       role2 = "Civil Site Supervisor";
@@ -3615,17 +3624,20 @@ function getDiplomaDetails(subjectName: string) {
         { name: "State Technical Public Services Screening", details: "Local civil services testing recruiting operational directors for district-level utilities." }
       ]
     },
-      syllabus: ["Introduction to " + capitalizedSubjectName, "Core Applied Theory", "Methodologies and Toolsets", "Industry Standard Practices", "Safety, Compliance & Ethics", "Research & Documentation Principles", "Capstone Practical Project Work"]
-    };
+    syllabus: ["Introduction to " + capitalizedSubjectName, "Core Applied Theory", "Methodologies and Toolsets", "Industry Standard Practices", "Safety, Compliance & Ethics", "Research & Documentation Principles", "Capstone Practical Project Work"]
+  };
 }
 
 export default function StreamsList() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { savedPathways, toggleSavedPathway, isSaved: isPathwaySaved } = useSavedPathways();
+
   const [selectedStreamId, setSelectedStreamId] = useState<StreamType | null>(null);
   const [selectedCourse, setSelectedCourse] = useState<CourseDetail | null>(null);
   const [activeCategory, setActiveCategory] = useState<'science' | 'commerce' | 'arts'>('science');
   const [scoreInput, setScoreInput] = useState<number>(65);
-  const [selectedSubject, setSelectedSubject] = useState<{name: string, desc: string, type: 'core' | 'practical' | 'elective'} | null>(null);
+  const [selectedSubject, setSelectedSubject] = useState<{ name: string, desc: string, type: 'core' | 'practical' | 'elective' } | null>(null);
   const [activeSubjectTab, setActiveSubjectTab] = useState<'prospects' | 'entrance' | 'govt' | 'syllabus'>('prospects');
   const [selectedCareerIndex, setSelectedCareerIndex] = useState<number>(0);
   const [activeSubTab, setActiveSubTab] = useState<'degrees' | 'entrance' | 'govt'>('degrees');
@@ -3638,41 +3650,174 @@ export default function StreamsList() {
   const [specCategoryFilter, setSpecCategoryFilter] = useState<string>('all');
   const [activeSpecialization, setActiveSpecialization] = useState<SpecializationInfo | null>(null);
 
+  // State for Stream Comparison Hub
+  const [isComparing, setIsComparing] = useState<boolean>(false);
+
+  // Global fast search in navigation
+  const [globalCourseSearch, setGlobalCourseSearch] = useState<string>('');
+  const [isSearchFocused, setIsSearchFocused] = useState<boolean>(false);
+
+  // All courses memo for global fast search
+  const allCoursesWithStream = useMemo(() => {
+    const list: { course: CourseDetail; stream: typeof STREAMS_DATA[0] }[] = [];
+    STREAMS_DATA.forEach((stream) => {
+      stream.courses.forEach((course) => {
+        list.push({ course, stream });
+      });
+    });
+    return list;
+  }, []);
+
+  const searchResults = useMemo(() => {
+    const q = globalCourseSearch.trim().toLowerCase();
+    if (!q) return [];
+    return allCoursesWithStream.filter(
+      (item) =>
+        item.course.name.toLowerCase().includes(q) ||
+        item.course.description.toLowerCase().includes(q) ||
+        item.stream.title.toLowerCase().includes(q) ||
+        item.course.branches?.some((b) => b.toLowerCase().includes(q))
+    ).slice(0, 8);
+  }, [allCoursesWithStream, globalCourseSearch]);
+
+  const navigateToOverview = () => {
+    setSearchParams({});
+    setIsComparing(false);
+    setSelectedStreamId(null);
+    setSelectedCourse(null);
+    setSelectedSubject(null);
+    setGlobalCourseSearch('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToComparison = () => {
+    setSearchParams({ tab: 'comparison' });
+    setIsComparing(true);
+    setSelectedStreamId(null);
+    setSelectedCourse(null);
+    setSelectedSubject(null);
+    setGlobalCourseSearch('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToStream = (streamId: StreamType | null, cat?: 'science' | 'commerce' | 'arts') => {
+    const params: Record<string, string> = {};
+    if (streamId) {
+      params.stream = streamId;
+      if (streamId === '12th_intermediate') {
+        params.cat = cat || activeCategory || 'science';
+      }
+    }
+    setSearchParams(params);
+    setIsComparing(false);
+    setSelectedStreamId(streamId);
+    setSelectedCourse(null);
+    setSelectedSubject(null);
+    if (cat) setActiveCategory(cat);
+    setGlobalCourseSearch('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToCourse = (course: CourseDetail | null) => {
+    const streamId = selectedStreamId || '12th_intermediate';
+    const params: Record<string, string> = {};
+    if (streamId) params.stream = streamId;
+    if (streamId === '12th_intermediate') params.cat = activeCategory;
+    if (course) {
+      params.course = course.name;
+    }
+    setSearchParams(params);
+    setIsComparing(false);
+    setSelectedCourse(course);
+    setSelectedSubject(null);
+    setGlobalCourseSearch('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToSubject = (subject: { name: string; desc: string; type: 'core' | 'practical' | 'elective' } | null) => {
+    const streamId = selectedStreamId || '12th_intermediate';
+    const params: Record<string, string> = {};
+    if (streamId) params.stream = streamId;
+    if (streamId === '12th_intermediate') params.cat = activeCategory;
+    if (selectedCourse) params.course = selectedCourse.name;
+    if (subject) params.subject = subject.name;
+    setSearchParams(params);
+    setIsComparing(false);
+    setSelectedSubject(subject);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Synchronize URL and LocalStorage presets
   React.useEffect(() => {
     const streamPreset = localStorage.getItem('stream_preset');
     const coursePreset = localStorage.getItem('course_preset');
-    
-    if (streamPreset) {
-      setSelectedStreamId(streamPreset as StreamType);
-      localStorage.removeItem('stream_preset');
-    }
-    
-    if (coursePreset) {
-      // Find course by name in the stream or across all streams if streamPreset is not set
-      const findCourse = (sid: string | null) => {
-        if (sid) {
-          const stream = STREAMS_DATA.find(s => s.id === sid);
-          return stream?.courses.find(c => c.name === coursePreset);
-        }
-        for (const s of STREAMS_DATA) {
-          const c = s.courses.find(course => course.name === coursePreset);
-          if (c) return { course: c, streamId: s.id };
-        }
-        return null;
-      };
 
-      const result = findCourse(streamPreset);
-      if (result) {
-        if ('course' in result) {
-          setSelectedStreamId(result.streamId as StreamType);
-          setSelectedCourse(result.course);
+    const tabFromUrl = searchParams.get('tab');
+    const compareFromUrl = searchParams.get('compare');
+    const streamFromUrl = searchParams.get('stream') as StreamType | null;
+    const courseFromUrl = searchParams.get('course');
+    const subjectFromUrl = searchParams.get('subject');
+    const catFromUrl = searchParams.get('cat') as 'science' | 'commerce' | 'arts' | null;
+
+    if (tabFromUrl === 'comparison' || compareFromUrl === 'true') {
+      setIsComparing(true);
+      setSelectedStreamId(null);
+      setSelectedCourse(null);
+      setSelectedSubject(null);
+      return;
+    } else {
+      setIsComparing(false);
+    }
+
+    const targetStreamId = (streamPreset as StreamType) || streamFromUrl;
+    const targetCourseName = coursePreset || courseFromUrl;
+
+    if (catFromUrl) {
+      setActiveCategory(catFromUrl);
+    }
+
+    if (targetStreamId) {
+      setSelectedStreamId(targetStreamId);
+      const stream = STREAMS_DATA.find((s) => s.id === targetStreamId);
+      if (targetCourseName && stream) {
+        const foundCourse = stream.courses.find((c) => c.name === targetCourseName);
+        if (foundCourse) {
+          setSelectedCourse(foundCourse);
+          if (subjectFromUrl) {
+            const detailData = getSubjectsAndExamsForCourse(foundCourse.name, targetStreamId);
+            const foundSubject = detailData.subjects.find((s) => s.name === subjectFromUrl);
+            if (foundSubject) {
+              setSelectedSubject(foundSubject);
+            }
+          } else {
+            setSelectedSubject(null);
+          }
         } else {
-          setSelectedCourse(result);
+          setSelectedCourse(null);
+          setSelectedSubject(null);
+        }
+      } else {
+        setSelectedCourse(null);
+        setSelectedSubject(null);
+      }
+      if (streamPreset) localStorage.removeItem('stream_preset');
+      if (coursePreset) localStorage.removeItem('course_preset');
+    } else if (targetCourseName) {
+      for (const s of STREAMS_DATA) {
+        const c = s.courses.find((course) => course.name === targetCourseName);
+        if (c) {
+          setSelectedStreamId(s.id as StreamType);
+          setSelectedCourse(c);
+          break;
         }
       }
-      localStorage.removeItem('course_preset');
+      if (coursePreset) localStorage.removeItem('course_preset');
+    } else if (!streamFromUrl && !courseFromUrl) {
+      setSelectedStreamId(null);
+      setSelectedCourse(null);
+      setSelectedSubject(null);
     }
-  }, []);
+  }, [searchParams]);
 
   React.useEffect(() => {
     window.scrollTo(0, 0);
@@ -3694,9 +3839,155 @@ export default function StreamsList() {
     setSelectedCareerIndex(0);
   }, [selectedSubject]);
 
-  const selectedStream = selectedStreamId 
+  const selectedStream = selectedStreamId
     ? (STREAMS_DATA.find((s) => s.id === selectedStreamId) || null)
     : null;
+
+  const renderNavigationHeader = () => {
+    return (
+      <div className="space-y-2.5 mb-6 font-sans relative z-30">
+        {/* Interactive Breadcrumb Navigation & Quick Course Search */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white/80 backdrop-blur-xs p-2 sm:px-3.5 sm:py-2 rounded-xl border border-slate-200/60 shadow-xs font-sans relative z-30">
+          <nav className="flex flex-wrap items-center gap-1.5 text-xs font-semibold min-w-0 flex-1">
+            <button
+              onClick={navigateToOverview}
+              className={`flex items-center gap-1 transition-colors cursor-pointer shrink-0 ${!selectedStream && !isComparing ? 'text-blue-600 font-black' : 'text-slate-500 hover:text-blue-600'
+                }`}
+            >
+              <Layers className="w-3.5 h-3.5 text-blue-500" />
+              <span>Pathways Overview</span>
+            </button>
+
+            {isComparing && (
+              <>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                <span className="text-indigo-600 font-black flex items-center gap-1 shrink-0">
+                  <Scale className="w-3.5 h-3.5 text-indigo-500" />
+                  <span>Stream & Pathway Comparison</span>
+                </span>
+              </>
+            )}
+
+            {selectedStream && (
+              <>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                <button
+                  onClick={() => navigateToCourse(null)}
+                  className={`flex items-center gap-1 transition-colors cursor-pointer shrink-0 ${!selectedCourse ? 'text-blue-600 font-black' : 'text-slate-500 hover:text-blue-600'
+                    }`}
+                >
+                  <span>{selectedStream.title}</span>
+                </button>
+              </>
+            )}
+
+            {selectedCourse && (
+              <>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                <button
+                  onClick={() => navigateToSubject(null)}
+                  className={`flex items-center gap-1 transition-colors cursor-pointer shrink-0 ${!selectedSubject ? 'text-blue-600 font-black' : 'text-slate-500 hover:text-blue-600'
+                    }`}
+                >
+                  <span className="truncate max-w-[180px] sm:max-w-[260px]">{selectedCourse.name}</span>
+                </button>
+              </>
+            )}
+
+            {selectedSubject && (
+              <>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                <span className="text-blue-600 font-black flex items-center gap-1 shrink-0">
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span className="truncate max-w-[180px] sm:max-w-[240px]">{selectedSubject.name}</span>
+                </span>
+              </>
+            )}
+          </nav>
+
+          {/* Quick Course Search */}
+          <div className="relative w-full sm:w-72 shrink-0 z-40">
+            <div className="relative flex items-center">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Quick find course (e.g. PCMC, CSE, Nursing)..."
+                value={globalCourseSearch}
+                onChange={(e) => setGlobalCourseSearch(e.target.value)}
+                onFocus={() => setIsSearchFocused(true)}
+                onBlur={() => setTimeout(() => setIsSearchFocused(false), 250)}
+                className="w-full pl-8.5 pr-8 py-1.5 bg-slate-50 hover:bg-slate-100/80 focus:bg-white text-xs font-semibold text-slate-800 placeholder-slate-400 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all"
+              />
+              {globalCourseSearch && (
+                <button
+                  onClick={() => setGlobalCourseSearch('')}
+                  className="absolute right-2.5 p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Search results dropdown */}
+            {isSearchFocused && globalCourseSearch.trim().length > 0 && (
+              <div className="absolute top-full right-0 left-0 sm:left-auto sm:w-80 mt-1.5 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden font-sans max-h-80 overflow-y-auto animate-fadeIn">
+                <div className="p-2.5 bg-slate-50 border-b border-slate-100 text-[10px] font-black uppercase text-slate-500 tracking-wider flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur-xs z-10">
+                  <span>Matching Courses</span>
+                  <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-bold">{searchResults.length} found</span>
+                </div>
+                {searchResults.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-slate-400 font-medium">
+                    No matching courses found for "{globalCourseSearch}"
+                  </div>
+                ) : (
+                  searchResults.map((item, idx) => (
+                    <div
+                      key={idx}
+                      onMouseDown={() => {
+                        setSelectedStreamId(item.stream.id as StreamType);
+                        navigateToCourse(item.course);
+                        setGlobalCourseSearch('');
+                      }}
+                      className="p-3 hover:bg-blue-50/80 cursor-pointer transition-colors border-b border-slate-50 last:border-0 flex items-start justify-between gap-2 text-left"
+                    >
+                      <div>
+                        <p className="text-xs font-bold text-slate-900 leading-tight">
+                          {item.course.name}
+                        </p>
+                        <span className="text-[10px] text-blue-600 font-semibold">
+                          {item.stream.title} • {item.course.duration}
+                        </span>
+                      </div>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-300 mt-1 shrink-0" />
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderFloatingComparisonButton = () => {
+    if (isComparing) return null;
+    return createPortal(
+      <button
+        id="btn-floating-stream-comparison"
+        onClick={navigateToComparison}
+        className="fixed bottom-8 left-6 sm:bottom-10 sm:left-8 z-[9990] bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold text-xs sm:text-sm px-4 sm:px-5 py-3 sm:py-3.5 rounded-full shadow-2xl shadow-blue-600/50 border-2 border-white ring-4 ring-blue-500/20 hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-2.5 cursor-pointer group pointer-events-auto select-none backdrop-blur-xs"
+        title="Open Stream & Pathway Comparison Hub"
+        aria-label="Open Stream Comparison Hub"
+      >
+        <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center shrink-0 group-hover:rotate-12 transition-transform shadow-inner">
+          <Scale className="w-3.5 h-3.5 text-white" />
+        </div>
+        <span className="font-black tracking-tight whitespace-nowrap">Open Stream Comparison Hub</span>
+      </button>,
+      document.body
+    );
+  };
 
   if (selectedCourse) {
     const streamId = selectedStreamId || '12th_intermediate';
@@ -3707,30 +3998,55 @@ export default function StreamsList() {
       const extra = getSubjectFullDetails(selectedSubject.name, selectedSubject.desc, selectedSubject.type);
       const diplomaData = getDiplomaDetails(selectedSubject.name);
       const currentRole = diplomaData.careerPaths[selectedCareerIndex] || diplomaData.careerPaths[0];
-      
+
       return (
-        <div id="subject-details-page" className="space-y-8 animate-fade-in font-sans pb-12 text-left">
+        <div id="subject-details-page" className="space-y-6 animate-fade-in font-sans pb-12 text-left">
+          {renderNavigationHeader()}
+
+          {/* Sibling Subjects Switcher */}
+          {detailData.subjects && detailData.subjects.length > 1 && (
+            <div className="bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl p-3 flex flex-wrap items-center gap-2 shadow-xs">
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider mr-1 flex items-center gap-1">
+                <BookOpen className="w-3.5 h-3.5 text-blue-600" />
+                Subjects in {selectedCourse.name}:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {detailData.subjects.map((sub, i) => {
+                  const isCur = sub.name === selectedSubject.name;
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => navigateToSubject(sub)}
+                      className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all cursor-pointer ${isCur
+                          ? 'bg-blue-600 text-white shadow-xs'
+                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                        }`}
+                    >
+                      {sub.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Header/Banner with Gradient (No Image) */}
           <div className="relative h-64 sm:h-80 rounded-3xl overflow-hidden shadow-xl border border-slate-150 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(99,102,241,0.15),transparent_50%)] pointer-events-none" />
-            
+
             {/* Header Content */}
             <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8 space-y-3 z-10 text-white">
               <div className="flex flex-wrap items-center gap-2">
                 <button
-                  onClick={() => {
-                    setSelectedSubject(null);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
+                  onClick={() => navigateToSubject(null)}
                   className="bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/20 text-white font-bold text-xs py-1.5 px-4 rounded-xl cursor-pointer transition-all flex items-center gap-1.5 shadow-sm mr-2"
                 >
-                  ← Back to Courses
+                  ← Back to {selectedCourse.name}
                 </button>
-                <span className={`text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider border ${
-                  selectedSubject.type === 'core'
+                <span className={`text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider border ${selectedSubject.type === 'core'
                     ? 'bg-blue-500/20 text-blue-200 border-blue-500/30'
                     : 'bg-emerald-500/20 text-emerald-200 border-emerald-500/30'
-                }`}>
+                  }`}>
                   {selectedSubject.type} Division
                 </span>
                 <span className="bg-amber-500/20 text-amber-200 border border-amber-500/30 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider font-sans">
@@ -3764,44 +4080,40 @@ export default function StreamsList() {
                 setActiveSubjectTab('prospects');
                 setSelectedCareerIndex(0);
               }}
-              className={`flex items-center gap-2 px-6 py-3 rounded-2xl text-xs font-black tracking-wider uppercase transition-all duration-200 cursor-pointer ${
-                activeSubjectTab === 'prospects'
+              className={`flex items-center gap-2 px-6 py-3 rounded-2xl text-xs font-black tracking-wider uppercase transition-all duration-200 cursor-pointer ${activeSubjectTab === 'prospects'
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-500/15'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
-              }`}
+                }`}
             >
               <Briefcase className="w-4 h-4" /> Career Prospects
             </button>
             <button
               id="tab-entrance"
               onClick={() => setActiveSubjectTab('entrance')}
-              className={`flex items-center gap-2 px-6 py-3 rounded-2xl text-xs font-black tracking-wider uppercase transition-all duration-200 cursor-pointer ${
-                activeSubjectTab === 'entrance'
+              className={`flex items-center gap-2 px-6 py-3 rounded-2xl text-xs font-black tracking-wider uppercase transition-all duration-200 cursor-pointer ${activeSubjectTab === 'entrance'
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-500/15'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
-              }`}
+                }`}
             >
               <GraduationCap className="w-4 h-4" /> Entrance Exam
             </button>
             <button
               id="tab-govt"
               onClick={() => setActiveSubjectTab('govt')}
-              className={`flex items-center gap-2 px-6 py-3 rounded-2xl text-xs font-black tracking-wider uppercase transition-all duration-200 cursor-pointer ${
-                activeSubjectTab === 'govt'
+              className={`flex items-center gap-2 px-6 py-3 rounded-2xl text-xs font-black tracking-wider uppercase transition-all duration-200 cursor-pointer ${activeSubjectTab === 'govt'
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-500/15'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
-              }`}
+                }`}
             >
               <ShieldCheck className="w-4 h-4" /> Govt Exams
             </button>
             <button
               id="tab-syllabus"
               onClick={() => setActiveSubjectTab('syllabus')}
-              className={`flex items-center gap-2 px-6 py-3 rounded-2xl text-xs font-black tracking-wider uppercase transition-all duration-200 cursor-pointer ${
-                activeSubjectTab === 'syllabus'
+              className={`flex items-center gap-2 px-6 py-3 rounded-2xl text-xs font-black tracking-wider uppercase transition-all duration-200 cursor-pointer ${activeSubjectTab === 'syllabus'
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-500/15'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
-              }`}
+                }`}
             >
               <BookOpen className="w-4 h-4" /> Syllabus & Projects
             </button>
@@ -3811,7 +4123,7 @@ export default function StreamsList() {
           <div className="space-y-8">
             {activeSubjectTab === 'prospects' && (
               <div className="space-y-8 animate-fade-in">
-                
+
                 {/* PART A: Recommended Career Pathways */}
                 <div className="bg-slate-50 border border-slate-100 rounded-3xl p-6 sm:p-8 space-y-6 text-left">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -3822,7 +4134,7 @@ export default function StreamsList() {
                       Select a career path below for deep insights
                     </span>
                   </div>
-                  
+
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
                     These specialized industry roles and upskilling pathways are highly recommended for <strong>{selectedSubject.name}</strong> students. Click any card to explore key skills, top hiring organizations, core duties, and salary trends.
                   </p>
@@ -3834,22 +4146,20 @@ export default function StreamsList() {
                         key={idx}
                         id={`career-path-card-${idx}`}
                         onClick={() => setSelectedCareerIndex(idx)}
-                        className={`flex items-center justify-between p-5 rounded-2xl border transition-all duration-200 cursor-pointer ${
-                          selectedCareerIndex === idx
+                        className={`flex items-center justify-between p-5 rounded-2xl border transition-all duration-200 cursor-pointer ${selectedCareerIndex === idx
                             ? 'bg-white border-blue-500 shadow-md ring-2 ring-blue-500/20 scale-[1.01]'
                             : 'bg-white border-slate-150/60 hover:border-slate-250 hover:shadow-2xs'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center gap-3 text-left">
                           {/* Round Index Bubble */}
-                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shrink-0 ${
-                            selectedCareerIndex === idx
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shrink-0 ${selectedCareerIndex === idx
                               ? 'bg-blue-600 text-white'
                               : 'bg-blue-50 text-blue-600 border border-blue-100'
-                          }`}>
+                            }`}>
                             {idx + 1}
                           </div>
-                          
+
                           {/* Title & Links */}
                           <div>
                             <h4 className="text-xs sm:text-sm font-extrabold text-slate-800 leading-snug line-clamp-1">{path.title}</h4>
@@ -3868,7 +4178,7 @@ export default function StreamsList() {
                 {/* PART B: Professional Role Profile (Image 2 Style) */}
                 <div className="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6 text-left relative overflow-hidden">
                   <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
-                  
+
                   {/* Top line with badges and action buttons */}
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-100">
                     <div className="flex flex-wrap items-center gap-2">
@@ -3879,7 +4189,7 @@ export default function StreamsList() {
                         Immediate Direct Entry
                       </span>
                     </div>
-                    
+
                     <div className="flex items-center gap-2">
                       {/* Removed Expert Sourcing and Specializations Hub buttons */}
                     </div>
@@ -3900,7 +4210,7 @@ export default function StreamsList() {
 
                   {/* Dynamic Grid Column info */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-                    
+
                     {/* Left Column Widgets */}
                     <div className="space-y-6">
                       {/* Core Competencies */}
@@ -4003,11 +4313,11 @@ export default function StreamsList() {
                 {/* PART C: Continuous Pathway to College Degrees & Peak Careers (Image 3 Style) */}
                 <div className="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6 text-left relative overflow-hidden">
                   <div className="absolute top-0 left-0 w-32 h-32 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
-                  
+
                   <span className="bg-indigo-50 text-indigo-700 font-extrabold text-[9px] px-2.5 py-1 rounded-md border border-indigo-100 uppercase tracking-wider w-max block">
                     Degrees Mapping & Timelines
                   </span>
-                  
+
                   <div className="space-y-1.5">
                     <h3 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
                       🗺️ Continuous Pathway to College Degrees & Peak Careers
@@ -4019,7 +4329,7 @@ export default function StreamsList() {
 
                   {/* Vertical Timeline */}
                   <div className="relative pl-6 border-l-2 border-slate-150 ml-4 space-y-8 text-left mt-6 pt-2">
-                    
+
                     {/* Step 1 */}
                     <div className="relative">
                       <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-blue-600 border-4 border-white shadow-sm" />
@@ -4185,7 +4495,7 @@ export default function StreamsList() {
                   <p className="text-xs text-slate-500 leading-normal font-medium">
                     Secure lateral admission into the second year of Bachelor's degree programs, completely skipping secondary pre-university courses.
                   </p>
-                  
+
                   <div className="space-y-4 pt-2">
                     {diplomaData.exams.entrance.map((exam, i) => (
                       <div key={i} className="bg-slate-50/70 p-5 rounded-2xl border border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -4230,7 +4540,7 @@ export default function StreamsList() {
                   <p className="text-xs text-slate-500 leading-normal font-medium">
                     Access permanent public service contracts, high-stability junior executive posts, and secure federal benefits.
                   </p>
-                  
+
                   <div className="space-y-4 pt-2">
                     {diplomaData.exams.govt.map((exam, i) => (
                       <div key={i} className="bg-slate-50/70 p-5 rounded-2xl border border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -4260,7 +4570,7 @@ export default function StreamsList() {
 
             {activeSubjectTab === 'syllabus' && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-fade-in font-sans">
-                
+
                 {/* Left Column (Syllabus & Lab Work) */}
                 <div className="lg:col-span-8 space-y-8">
                   {/* Syllabus Chapters & Topics */}
@@ -4344,7 +4654,7 @@ export default function StreamsList() {
           {/* Bottom Actions Row (Matches bottom bar in Screenshot 3) */}
           <div className="bg-slate-50 border border-slate-100 rounded-3xl p-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left mt-8 font-sans">
             <p className="text-xs text-slate-600 font-semibold leading-relaxed max-w-xl">
-              Need more help analyzing courses? Take our custom system-level Aptitude Assessment to match your skill index!
+              Need more help analyzing courses? Use our AI Counselor or explore specialized career roadmaps!
             </p>
             <button
               onClick={() => {
@@ -4357,12 +4667,71 @@ export default function StreamsList() {
             </button>
           </div>
 
+          {renderFloatingComparisonButton()}
         </div>
       );
     }
 
+    const currentStreamCourses = selectedStream?.courses || [];
+    const currentCourseIdx = currentStreamCourses.findIndex((c) => c.name === selectedCourse.name);
+    const prevCourse = currentCourseIdx > 0 ? currentStreamCourses[currentCourseIdx - 1] : null;
+    const nextCourse = currentCourseIdx >= 0 && currentCourseIdx < currentStreamCourses.length - 1 ? currentStreamCourses[currentCourseIdx + 1] : null;
+
     return (
-      <div id="course-details-page" className="space-y-8 animate-fade-in font-sans pb-12">
+      <div id="course-details-page" className="space-y-6 animate-fade-in font-sans pb-12">
+        {renderNavigationHeader()}
+
+        {/* Sibling Course Switcher Bar */}
+        {currentStreamCourses.length > 1 && (
+          <div className="bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl p-2.5 flex items-center justify-between gap-3 text-xs shadow-xs">
+            <button
+              onClick={() => prevCourse && navigateToCourse(prevCourse)}
+              disabled={!prevCourse}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all ${prevCourse
+                  ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer'
+                  : 'text-slate-300 cursor-not-allowed opacity-50'
+                }`}
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Prev: {prevCourse ? prevCourse.name.split('(')[0].trim() : 'Previous'}</span>
+              <span className="sm:hidden">Prev</span>
+            </button>
+
+            <div className="flex items-center gap-2">
+              <span className="text-slate-400 font-bold text-[11px] hidden md:inline">
+                Course {currentCourseIdx + 1} of {currentStreamCourses.length} in {selectedStream?.title || 'Stream'}:
+              </span>
+              <select
+                value={selectedCourse.name}
+                onChange={(e) => {
+                  const c = currentStreamCourses.find((item) => item.name === e.target.value);
+                  if (c) navigateToCourse(c);
+                }}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1 text-xs font-bold text-slate-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/20 max-w-[180px] sm:max-w-xs truncate"
+              >
+                {currentStreamCourses.map((c, i) => (
+                  <option key={i} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              onClick={() => nextCourse && navigateToCourse(nextCourse)}
+              disabled={!nextCourse}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all ${nextCourse
+                  ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer'
+                  : 'text-slate-300 cursor-not-allowed opacity-50'
+                }`}
+            >
+              <span className="hidden sm:inline">Next: {nextCourse ? nextCourse.name.split('(')[0].trim() : 'Next'}</span>
+              <span className="sm:hidden">Next</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* Top Back Action Bar */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-6 sm:p-8 bg-slate-900 text-white rounded-3xl shadow-xl gap-4 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-blue-600/10 rounded-full blur-2xl pointer-events-none" />
@@ -4392,45 +4761,41 @@ export default function StreamsList() {
                   institute: `${selectedStream?.title || 'Academic Stream'} Track`
                 });
               }}
-              className={`border font-bold text-xs py-2.5 px-6 rounded-xl cursor-pointer transition-all flex items-center gap-2 shadow-sm ${
-                isPathwaySaved(`stream-pathway-${selectedCourse.name.replace(/\s+/g, '-').toLowerCase()}`)
+              className={`border font-bold text-xs py-2.5 px-6 rounded-xl cursor-pointer transition-all flex items-center gap-2 shadow-sm ${isPathwaySaved(`stream-pathway-${selectedCourse.name.replace(/\s+/g, '-').toLowerCase()}`)
                   ? 'bg-rose-500/20 border-rose-400 text-rose-200 hover:bg-rose-500/30'
                   : 'bg-white/10 hover:bg-white/20 border-white/10 text-white'
-              }`}
+                }`}
             >
               <Bookmark className={`w-3.5 h-3.5 ${isPathwaySaved(`stream-pathway-${selectedCourse.name.replace(/\s+/g, '-').toLowerCase()}`) ? 'fill-rose-400 text-rose-400' : ''}`} />
               <span>{isPathwaySaved(`stream-pathway-${selectedCourse.name.replace(/\s+/g, '-').toLowerCase()}`) ? 'Saved' : 'Save Course'}</span>
             </button>
             <button
-              onClick={() => {
-                setSelectedCourse(null);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onClick={() => navigateToCourse(null)}
               className="bg-white/10 hover:bg-white/20 border border-white/10 text-white font-bold text-xs py-2.5 px-6 rounded-xl cursor-pointer transition-all flex items-center gap-2 shadow-sm"
             >
-              ← Back to All Courses
+              ← Back to {selectedStream?.title || 'All Courses'}
             </button>
           </div>
         </div>
 
         {/* Core Grid layout container */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
+
           {/* LEFT RAIL - Meta widgets & quick tools (lg:col-span-4) */}
           <div className="lg:col-span-4 space-y-6">
-            
+
             {/* Quick Stats overview */}
             <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-2xs space-y-4 text-left">
               <h3 className="text-xs font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2 pb-1 border-b border-slate-50">
                 ⚡ Course parameters
               </h3>
-              
+
               <div className="space-y-3 font-sans text-xs">
                 <div className="bg-slate-50/70 p-3 rounded-2xl border border-slate-100/50 flex flex-col gap-0.5">
                   <span className="text-slate-400 font-bold text-[10px] uppercase">Duration Range</span>
                   <span className="font-extrabold text-slate-800 text-[13px]">{selectedCourse.duration}</span>
                 </div>
-                
+
                 <div className="bg-slate-50/70 p-3 rounded-2xl border border-slate-100/50 flex flex-col gap-0.5">
                   <span className="text-slate-400 font-bold text-[10px] uppercase">Future Career Outlook</span>
                   <span className="font-extrabold text-blue-700 text-[13px]">{detailData.futureJobOutlook}</span>
@@ -4462,9 +4827,8 @@ export default function StreamsList() {
                     {[1, 2, 3, 4, 5].map((star) => (
                       <div
                         key={star}
-                        className={`h-2 flex-1 rounded-full transition-all duration-300 ${
-                          star <= detailData.difficulty ? 'bg-amber-500' : 'bg-slate-100'
-                        }`}
+                        className={`h-2 flex-1 rounded-full transition-all duration-300 ${star <= detailData.difficulty ? 'bg-amber-500' : 'bg-slate-100'
+                          }`}
                       />
                     ))}
                   </div>
@@ -4530,7 +4894,7 @@ export default function StreamsList() {
 
           {/* RIGHT SIDEBAR - Curriculums, Exams, and Timeline (lg:col-span-8) */}
           <div className="lg:col-span-8 space-y-8">
-            
+
             {/* Overview description & student life */}
             <div className="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-2xs space-y-5 text-left">
               <div className="space-y-2">
@@ -4577,13 +4941,12 @@ export default function StreamsList() {
                       <div className="space-y-3">
                         {/* Division Badge on the card */}
                         <div className="flex items-center justify-between">
-                          <span className={`text-[9px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider border ${
-                            sub.type === 'core'
+                          <span className={`text-[9px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider border ${sub.type === 'core'
                               ? 'bg-blue-50 text-blue-700 border-blue-200'
                               : sub.type === 'practical'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                          }`}>
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                            }`}>
                             {sub.type} Division
                           </span>
                         </div>
@@ -4598,7 +4961,7 @@ export default function StreamsList() {
                           </p>
                         </div>
                       </div>
-                      
+
                       <div className="flex items-center justify-between pt-3 border-t border-slate-50">
                         <span className="text-[11px] font-bold text-blue-600 group-hover:underline flex items-center gap-1">
                           Explore Career & Syllabus <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
@@ -4625,33 +4988,30 @@ export default function StreamsList() {
               <div className="flex flex-wrap gap-2 p-1 bg-slate-100 rounded-2xl">
                 <button
                   onClick={() => setActiveSubTab('degrees')}
-                  className={`flex-1 min-w-[120px] py-3 px-4 rounded-xl font-extrabold text-xs tracking-wider uppercase transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                    activeSubTab === 'degrees'
+                  className={`flex-1 min-w-[120px] py-3 px-4 rounded-xl font-extrabold text-xs tracking-wider uppercase transition-all flex items-center justify-center gap-2 cursor-pointer ${activeSubTab === 'degrees'
                       ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
-                  }`}
+                    }`}
                   id="tab-degrees"
                 >
                   <Award className="w-4 h-4" /> {selectedStreamId === '12th_intermediate' ? 'Degrees' : 'Career Prospects'}
                 </button>
                 <button
                   onClick={() => setActiveSubTab('entrance')}
-                  className={`flex-1 min-w-[120px] py-3 px-4 rounded-xl font-extrabold text-xs tracking-wider uppercase transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                    activeSubTab === 'entrance'
+                  className={`flex-1 min-w-[120px] py-3 px-4 rounded-xl font-extrabold text-xs tracking-wider uppercase transition-all flex items-center justify-center gap-2 cursor-pointer ${activeSubTab === 'entrance'
                       ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
-                  }`}
+                    }`}
                   id="tab-entrance"
                 >
                   <Calendar className="w-4 h-4" /> Entrance Exam
                 </button>
                 <button
                   onClick={() => setActiveSubTab('govt')}
-                  className={`flex-1 min-w-[120px] py-3 px-4 rounded-xl font-extrabold text-xs tracking-wider uppercase transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                    activeSubTab === 'govt'
+                  className={`flex-1 min-w-[120px] py-3 px-4 rounded-xl font-extrabold text-xs tracking-wider uppercase transition-all flex items-center justify-center gap-2 cursor-pointer ${activeSubTab === 'govt'
                       ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
-                  }`}
+                    }`}
                   id="tab-govt"
                 >
                   <ShieldCheck className="w-4 h-4" /> Govt Exams
@@ -4671,7 +5031,7 @@ export default function StreamsList() {
                         {selectedStreamId === '12th_intermediate' ? 'Select a degree below for deep insights' : 'Select a career path below for deep insights'}
                       </span>
                     </div>
-                    
+
                     <p className="text-xs text-slate-500 font-medium leading-relaxed font-sans mt-1">
                       {selectedStreamId === '12th_intermediate' ? (
                         <>These target higher education courses are officially recommended for <strong className="text-slate-800 font-black">{selectedCourse.name}</strong> students. Click any degree card to explore core curricula, elite institutes, job roles, and average salary metrics.</>
@@ -4697,7 +5057,7 @@ export default function StreamsList() {
                             }}
                             role="button"
                             tabIndex={0}
-                            onKeyDown={(e) => { 
+                            onKeyDown={(e) => {
                               if (e.key === 'Enter' || e.key === ' ') {
                                 setSelectedSubDegree(degree);
                                 setTimeout(() => {
@@ -4708,17 +5068,15 @@ export default function StreamsList() {
                                 }, 100);
                               }
                             }}
-                            className={`p-4 rounded-2xl shadow-3xs transition-all flex items-start gap-3 text-left w-full cursor-pointer focus:outline-none ${
-                              isCurrent
+                            className={`p-4 rounded-2xl shadow-3xs transition-all flex items-start gap-3 text-left w-full cursor-pointer focus:outline-none ${isCurrent
                                 ? 'bg-white border-2 border-blue-600 ring-4 ring-blue-50'
                                 : 'bg-white hover:bg-slate-50 border border-slate-100 hover:border-blue-150'
-                            }`}
+                              }`}
                           >
-                            <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-all ${
-                              isCurrent
+                            <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-all ${isCurrent
                                 ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
                                 : 'bg-blue-50 border-blue-100/50 text-blue-700'
-                            }`}>
+                              }`}>
                               <span className="font-extrabold text-[12px]">{idx + 1}</span>
                             </div>
                             <div className="space-y-0.5 min-w-0 pr-1">
@@ -4733,12 +5091,12 @@ export default function StreamsList() {
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    window.dispatchEvent(new CustomEvent('navigate-tab-with-search', { 
-                                      detail: { 
+                                    window.dispatchEvent(new CustomEvent('navigate-tab-with-search', {
+                                      detail: {
                                         tab: 'specializations',
                                         degreePreset: degree,
                                         degreePresetToSpec: true
-                                      } 
+                                      }
                                     }));
                                   }}
                                   className="text-[10px] text-indigo-600 hover:text-indigo-800 font-black tracking-tight uppercase flex items-center gap-0.5 hover:underline"
@@ -4806,15 +5164,15 @@ export default function StreamsList() {
                               ))}
                             </div>
                             <p className="text-[10px] text-slate-400 font-bold leading-normal pt-1">
-                              {selectedStreamId === '12th_intermediate' 
-                                ? 'These represent essential conceptual subjects and specialized skill pillars taught over the semesters.' 
+                              {selectedStreamId === '12th_intermediate'
+                                ? 'These represent essential conceptual subjects and specialized skill pillars taught over the semesters.'
                                 : 'These represent vital modern industrial execution competencies and practical field execution skills.'}
                             </p>
 
                             {/* Dynamic Specializations Directory Button */}
                             {(() => {
                               const dName = info.name;
-                              let targetType: 'engineering'|'medical'|'commerce'|'arts'|'science'|'law'|null = null;
+                              let targetType: 'engineering' | 'medical' | 'commerce' | 'arts' | 'science' | 'law' | null = null;
                               if (dName === "B.E. / B.Tech" || dName.startsWith("BTech")) targetType = 'engineering';
                               else if (dName === "MBBS") targetType = 'medical';
                               else if (dName.includes("B.Com") || dName.includes("BBA") || dName.includes("BBM") || dName.includes("CA")) targetType = 'commerce';
@@ -4847,11 +5205,11 @@ export default function StreamsList() {
                                   <button
                                     id="view-specs-button"
                                     onClick={() => {
-                                      window.dispatchEvent(new CustomEvent('navigate-tab-with-search', { 
-                                        detail: { 
+                                      window.dispatchEvent(new CustomEvent('navigate-tab-with-search', {
+                                        detail: {
                                           tab: 'specializations',
                                           specType: targetType
-                                        } 
+                                        }
                                       }));
                                     }}
                                     className={`w-full hover:bg-slate-900 text-white font-black text-[12px] py-2.5 px-4 rounded-xl cursor-pointer shadow-3xs hover:shadow-2xs transition-all text-center flex items-center justify-center gap-1.5 border border-indigo-500/20 ${btnColors}`}
@@ -4877,8 +5235,8 @@ export default function StreamsList() {
                               ))}
                             </ul>
                             <p className="text-[10px] text-slate-400 font-bold leading-normal">
-                              {selectedStreamId === '12th_intermediate' 
-                                ? 'Admissions typically require competitive state/national entrance indices (KCET, NEET, COMEDK, CLAT, JEE, etc.).' 
+                              {selectedStreamId === '12th_intermediate'
+                                ? 'Admissions typically require competitive state/national entrance indices (KCET, NEET, COMEDK, CLAT, JEE, etc.).'
                                 : 'Hiring is conducted via merit-based direct walk-ins, industrial training campus drives, and registered state/central contracting agencies.'}
                             </p>
                           </div>
@@ -4896,11 +5254,11 @@ export default function StreamsList() {
                                 <button
                                   key={i}
                                   onClick={() => {
-                                    window.dispatchEvent(new CustomEvent('navigate-tab-with-search', { 
-                                      detail: { 
-                                        tab: 'jobs', 
-                                        search: role 
-                                      } 
+                                    window.dispatchEvent(new CustomEvent('navigate-tab-with-search', {
+                                      detail: {
+                                        tab: 'jobs',
+                                        search: role
+                                      }
                                     }));
                                   }}
                                   className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 hover:text-emerald-900 text-[11px] font-extrabold border border-emerald-200 hover:border-emerald-400 px-2.5 py-1 rounded-lg cursor-pointer transition-all flex items-center gap-1 active:scale-95"
@@ -4922,8 +5280,8 @@ export default function StreamsList() {
                                 {info.avgSalary}
                               </div>
                               <p className="text-[10px] text-slate-400 font-bold leading-normal">
-                                {selectedStreamId === '12th_intermediate' 
-                                  ? 'Subject to student skill proficiency, specialized internship portfolios, and final institutional placements.' 
+                                {selectedStreamId === '12th_intermediate'
+                                  ? 'Subject to student skill proficiency, specialized internship portfolios, and final institutional placements.'
                                   : 'Varies with local business region, overnight allowances, hazard bonuses, or small business contracting volume.'}
                               </p>
                             </div>
@@ -4947,11 +5305,10 @@ export default function StreamsList() {
                                 <button
                                   key={i}
                                   onClick={() => setSelectedPostGrad(isPgSelected ? null : prog)}
-                                  className={`text-xs font-bold px-3.5 py-1.5 rounded-xl transition-all cursor-pointer text-left focus:outline-none flex items-center gap-1.5 border ${
-                                    isPgSelected
+                                  className={`text-xs font-bold px-3.5 py-1.5 rounded-xl transition-all cursor-pointer text-left focus:outline-none flex items-center gap-1.5 border ${isPgSelected
                                       ? 'bg-violet-600 text-white border-violet-600 ring-2 ring-violet-200 shadow-xs'
                                       : 'bg-white text-blue-900 border-blue-100 hover:border-violet-300 hover:bg-violet-50/55'
-                                  }`}
+                                    }`}
                                 >
                                   <span>{prog}</span>
                                   <span className={`text-[9.5px] px-1.5 py-0.5 rounded font-black ${isPgSelected ? 'bg-violet-700 text-white' : 'bg-slate-100 text-slate-500'}`}>
@@ -5142,11 +5499,11 @@ export default function StreamsList() {
                         <div className="shrink-0 w-full sm:w-auto">
                           <button
                             onClick={() => {
-                              window.dispatchEvent(new CustomEvent('navigate-tab-with-search', { 
-                                detail: { 
+                              window.dispatchEvent(new CustomEvent('navigate-tab-with-search', {
+                                detail: {
                                   tab: 'exams',
                                   examPreset: exam.name
-                                } 
+                                }
                               }));
                             }}
                             className="w-full sm:w-auto bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200/60 text-[10px] font-black uppercase tracking-wider px-3.5 py-2.5 rounded-xl cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-3xs active:scale-95"
@@ -5199,15 +5556,14 @@ export default function StreamsList() {
                             <div key={idx} className="bg-white/5 border border-white/10 rounded-2xl p-4 flex flex-col justify-between space-y-3">
                               <div className="flex justify-between items-start gap-2">
                                 <h5 className="text-xs font-extrabold text-white truncate max-w-[150px]">{ex.name}</h5>
-                                <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${
-                                  isEligible ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                                }`}>
+                                <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${isEligible ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                  }`}>
                                   {isEligible ? 'Eligible' : `Requires ${minNeeded}%`}
                                 </span>
                               </div>
                               <p className="text-[10px] text-slate-400 font-semibold leading-relaxed line-clamp-2">
-                                {isEligible 
-                                  ? `Your projected score of ${scoreInput}% clears the cutoff requirement.` 
+                                {isEligible
+                                  ? `Your projected score of ${scoreInput}% clears the cutoff requirement.`
                                   : `Needs minimum ${minNeeded}% score. Focus on critical syllabus sections to achieve eligibility.`}
                               </p>
                             </div>
@@ -5221,8 +5577,8 @@ export default function StreamsList() {
                   <div className="pt-2">
                     <button
                       onClick={() => {
-                        window.dispatchEvent(new CustomEvent('navigate-tab-with-search', { 
-                          detail: { tab: 'exams' } 
+                        window.dispatchEvent(new CustomEvent('navigate-tab-with-search', {
+                          detail: { tab: 'exams' }
                         }));
                       }}
                       className="w-full bg-indigo-600 hover:bg-slate-900 text-white font-black text-xs py-3.5 px-6 rounded-2xl cursor-pointer transition-all flex items-center justify-center gap-2 shadow-md active:scale-95"
@@ -5283,11 +5639,11 @@ export default function StreamsList() {
                         <div className="shrink-0 w-full sm:w-auto">
                           <button
                             onClick={() => {
-                              window.dispatchEvent(new CustomEvent('navigate-tab-with-search', { 
-                                detail: { 
+                              window.dispatchEvent(new CustomEvent('navigate-tab-with-search', {
+                                detail: {
                                   tab: 'exams',
                                   examPreset: exam.name
-                                } 
+                                }
                               }));
                             }}
                             className="w-full sm:w-auto bg-amber-50 hover:bg-amber-600 text-amber-700 hover:text-white border border-amber-200/60 text-[10px] font-black uppercase tracking-wider px-3.5 py-2.5 rounded-xl cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-3xs active:scale-95"
@@ -5304,8 +5660,8 @@ export default function StreamsList() {
                   <div className="pt-2">
                     <button
                       onClick={() => {
-                        window.dispatchEvent(new CustomEvent('navigate-tab-with-search', { 
-                          detail: { tab: 'exams' } 
+                        window.dispatchEvent(new CustomEvent('navigate-tab-with-search', {
+                          detail: { tab: 'exams' }
                         }));
                       }}
                       className="w-full bg-slate-900 hover:bg-amber-600 text-white font-black text-xs py-3.5 px-6 rounded-2xl cursor-pointer transition-all flex items-center justify-center gap-2 shadow-md active:scale-95 border border-slate-700"
@@ -5341,11 +5697,10 @@ export default function StreamsList() {
                         institute: `12th Standard / Intermediate Pathway`
                       });
                     }}
-                    className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all shadow-sm flex items-center gap-1.5 border shrink-0 cursor-pointer ${
-                      isPathwaySaved(`stream-pathway-${selectedCourse.name.replace(/\s+/g, '-').toLowerCase()}`)
+                    className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all shadow-sm flex items-center gap-1.5 border shrink-0 cursor-pointer ${isPathwaySaved(`stream-pathway-${selectedCourse.name.replace(/\s+/g, '-').toLowerCase()}`)
                         ? 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100'
                         : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                    }`}
+                      }`}
                   >
                     <Bookmark className={`w-3.5 h-3.5 ${isPathwaySaved(`stream-pathway-${selectedCourse.name.replace(/\s+/g, '-').toLowerCase()}`) ? 'fill-rose-500 text-rose-500' : ''}`} />
                     <span>{isPathwaySaved(`stream-pathway-${selectedCourse.name.replace(/\s+/g, '-').toLowerCase()}`) ? 'Saved' : 'Save Pathway'}</span>
@@ -5467,7 +5822,7 @@ export default function StreamsList() {
             {/* BACK BUTTON FOOTER ELEMENT */}
             <div className="p-6 bg-slate-50 border border-slate-200/80 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-4">
               <span className="text-xs text-slate-500 font-medium text-left">
-                Need more help analyzing courses? Take our custom system-level Aptitude Assessment to match your skill index!
+                Need more help analyzing courses? Use our AI Counselor or explore specialized career roadmaps!
               </span>
               <button
                 onClick={() => {
@@ -5489,14 +5844,15 @@ export default function StreamsList() {
           {selectedSubject ? (() => {
             const subject = selectedSubject as { name: string; desc: string; type: 'core' | 'practical' | 'elective' };
             const extra = getSubjectFullDetails(subject.name, subject.desc, subject.type);
-            return (
+            return createPortal(
               <div
                 id="subject-details-modal"
-                className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md overflow-y-auto"
+                className="fixed inset-0 z-[9999] flex items-center justify-center p-4 overflow-y-auto"
+                style={{ background: 'rgba(0, 0, 0, 0.4)', backdropFilter: 'none' }}
                 onClick={() => setSelectedSubject(null)}
               >
                 <div
-                  className="w-full max-w-xl bg-white rounded-3xl shadow-2xl p-6 md:p-8 space-y-6 relative overflow-hidden border border-slate-100 select-none text-left animate-fade-in"
+                  className="w-full max-w-xl max-h-[85vh] overflow-y-auto bg-white rounded-3xl shadow-2xl p-6 md:p-8 space-y-6 relative border border-slate-100 select-none text-left animate-fade-in"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {/* Visual Background Decors */}
@@ -5506,13 +5862,12 @@ export default function StreamsList() {
                   {/* Header */}
                   <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
                     <div className="space-y-1.5 text-left">
-                      <span className={`text-[9px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
-                        subject.type === 'core'
+                      <span className={`text-[9px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${subject.type === 'core'
                           ? 'bg-blue-50 text-blue-700 border border-blue-150'
                           : subject.type === 'practical'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-150'
-                          : 'bg-indigo-50 text-indigo-700 border border-indigo-150'
-                      }`}>
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-150'
+                            : 'bg-indigo-50 text-indigo-700 border border-indigo-150'
+                        }`}>
                         {subject.type} Subject Details
                       </span>
                       <h3 className="text-lg md:text-xl font-black text-slate-900 leading-tight">
@@ -5530,7 +5885,7 @@ export default function StreamsList() {
 
                   {/* Body Contents - Scrollable to prevent overflow */}
                   <div className="space-y-5 max-h-[60vh] overflow-y-auto pr-1">
-                    
+
                     {/* General Intro description */}
                     <div className="space-y-1.5">
                       <h4 className="text-[10px] uppercase font-extrabold tracking-widest text-slate-400 flex items-center gap-1.5">
@@ -5623,18 +5978,34 @@ export default function StreamsList() {
                   </div>
 
                 </div>
-              </div>
+              </div>,
+              document.body
             );
           })() : null}
         </AnimatePresence>
 
+        {renderFloatingComparisonButton()}
+      </div>
+    );
+  }
+
+  if (isComparing) {
+    return (
+      <div id="streams-page" className="space-y-6 animate-fade-in font-sans">
+        {renderNavigationHeader()}
+        <StreamComparison
+          onSelectStream={(id) => navigateToStream(id)}
+          onBackToOverview={navigateToOverview}
+        />
       </div>
     );
   }
 
   if (!selectedStream) {
     return (
-      <div id="streams-page" className="space-y-8 animate-fade-in font-sans">
+      <div id="streams-page" className="space-y-6 animate-fade-in font-sans">
+        {renderNavigationHeader()}
+
         {/* Intro Header */}
         <div className="bg-gradient-to-r from-blue-700 to-indigo-900 rounded-3xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 opacity-10 font-sans">
@@ -5645,7 +6016,7 @@ export default function StreamsList() {
               Curated Academic Streams
             </span>
             <h1 className="text-3xl sm:text-4xl font-extrabold mt-3 tracking-tight">
-              Explore Post-10th Pathways & Streams
+              Explore AI-Based Personalized Career Guidance Pathways & Streams
             </h1>
             <p className="mt-4 text-sm sm:text-base text-blue-100 leading-relaxed max-w-2xl font-sans">
               Passing your 10th-grade secondary certifications presents multiple direct pathways. Compare core parameters like course duration, workloads, pros and cons, or specific study modules before selecting your perfect match.
@@ -5657,7 +6028,7 @@ export default function StreamsList() {
         <div className="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
           <div className="border-b border-slate-100 pb-5">
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Post-10th Educational Milestone Selection
+              AI-Based Personalized Career Guidance & Milestone Selection
             </h2>
             <div className="mt-4 text-slate-600 text-xs sm:text-sm leading-relaxed space-y-3 font-sans">
               <p>
@@ -5670,9 +6041,6 @@ export default function StreamsList() {
                 <li><strong>Paramedical Care:</strong> Focuses on operating diagnostics, operation theatres, dialysis centers, and bio-testing labs in cooperation with hospitals.</li>
                 <li><strong>Vocational Degrees:</strong> Practical, short-term modules merging office management, flight/resort booking, web layout design, and modern marketing tasks.</li>
               </ul>
-              <p className="font-bold text-blue-700 mt-4 leading-relaxed">
-                👉 Click on any of the core categories below to compare pros/cons, examine the syllabus, and select specific course prospectuses.
-              </p>
             </div>
           </div>
 
@@ -5686,12 +6054,7 @@ export default function StreamsList() {
               {STREAMS_DATA.map((stream) => (
                 <div
                   key={stream.id}
-                  onClick={() => {
-                    setSelectedStreamId(stream.id);
-                    if (stream.id === '12th_intermediate') {
-                      setActiveCategory('science');
-                    }
-                  }}
+                  onClick={() => navigateToStream(stream.id as StreamType, stream.id === '12th_intermediate' ? 'science' : undefined)}
                   className="bg-slate-50 border border-slate-100 hover:border-blue-300 hover:bg-white rounded-2xl p-6 flex flex-col justify-between space-y-4 shadow-2xs hover:shadow-md transition-all cursor-pointer group text-left"
                 >
                   <div className="space-y-2">
@@ -5717,12 +6080,48 @@ export default function StreamsList() {
             </div>
           </div>
         </div>
+
+        {/* Stream Comparison Highlight Card - Placed at the very bottom/last of the page */}
+        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-indigo-900/60 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
+          <div className="absolute right-0 top-0 opacity-10 pointer-events-none">
+            <Scale className="w-64 h-64 -mr-12 -mt-12 text-indigo-300" />
+          </div>
+          <div className="space-y-2 relative z-10 max-w-2xl text-left">
+            <div className="flex items-center gap-2">
+              <span className="bg-indigo-500/30 text-indigo-200 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-indigo-400/30">
+                Decision Matrix Tool
+              </span>
+              <span className="bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider border border-emerald-400/30">
+                5 Pathways Compared
+              </span>
+            </div>
+            <h3 className="text-xl sm:text-2xl font-black text-white">
+              Not sure which pathway is right for you?
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-medium">
+              Compare <strong>12th / Intermediate</strong>, <strong>Polytechnic Diploma</strong>, <strong>ITI Trades</strong>, <strong>Paramedical Care</strong>, and <strong>Vocational Skills</strong> side-by-side across time to job, starting salary, practical ratio, and next degree opportunities.
+            </p>
+          </div>
+          <button
+            id="btn-open-stream-comparison"
+            onClick={navigateToComparison}
+            className="bg-blue-600 hover:bg-blue-500 text-white font-black text-xs py-3.5 px-6 rounded-2xl transition-all shadow-xl cursor-pointer flex items-center gap-2 shrink-0 relative z-10 active:scale-95 border border-blue-400/30"
+          >
+            <Scale className="w-4 h-4 text-blue-200" />
+            <span>Open Stream Comparison Hub</span>
+            <ArrowRight className="w-4 h-4 text-blue-200" />
+          </button>
+        </div>
+
+        {renderFloatingComparisonButton()}
       </div>
     );
   }
 
   return (
-    <div id="streams-page" className="space-y-8 animate-fade-in">
+    <div id="streams-page" className="space-y-6 animate-fade-in font-sans">
+      {renderNavigationHeader()}
+
       {/* Intro Header */}
       <div className="bg-gradient-to-r from-blue-700 to-indigo-900 rounded-3xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 p-4 opacity-10">
@@ -5733,10 +6132,10 @@ export default function StreamsList() {
             Curated Academic Streams
           </span>
           <h1 className="text-3xl sm:text-4xl font-extrabold mt-3 tracking-tight font-sans">
-            Explore Post-10th Pathways & Streams
+            {selectedStream.title}
           </h1>
           <p className="mt-4 text-sm sm:text-base text-blue-100 leading-relaxed max-w-2xl font-sans">
-            Compare durations, benefits, eligibility, and direct career branches in India. Select any path or return to overview.
+            {selectedStream.shortDesc} Compare courses, syllabus modules, entrance tests, and career opportunities below.
           </p>
         </div>
       </div>
@@ -5747,13 +6146,10 @@ export default function StreamsList() {
         <div className="lg:col-span-4 space-y-3">
           <div className="bg-slate-50 p-2 rounded-2xl border border-slate-100">
             <button
-              onClick={() => {
-                setSelectedStreamId(null);
-                setSelectedCourse(null);
-              }}
+              onClick={navigateToOverview}
               className="w-full text-left p-3 rounded-xl border border-dashed border-blue-200 bg-blue-50/40 text-blue-800 hover:bg-blue-50 text-xs font-bold transition-all flex items-center gap-2 cursor-pointer mb-2"
             >
-              ← Return to Main Pathways Intro
+              ← Return to Main Pathways Overview
             </button>
             <h3 className="text-xs font-bold text-slate-400 px-3 uppercase tracking-wider mb-2 flex items-center gap-1.5 pt-2">
               <ListFilter className="w-3.5 h-3.5" /> Select a Pathway
@@ -5765,18 +6161,11 @@ export default function StreamsList() {
                   <button
                     id={`stream-tab-${stream.id}`}
                     key={stream.id}
-                    onClick={() => {
-                      setSelectedStreamId(stream.id);
-                      setSelectedCourse(null);
-                      if (stream.id === '12th_intermediate') {
-                        setActiveCategory('science');
-                      }
-                    }}
-                    className={`w-full text-left p-4 rounded-xl transition-all flex items-center justify-between group cursor-pointer ${
-                      isSelected
+                    onClick={() => navigateToStream(stream.id as StreamType, stream.id === '12th_intermediate' ? 'science' : undefined)}
+                    className={`w-full text-left p-4 rounded-xl transition-all flex items-center justify-between group cursor-pointer ${isSelected
                         ? 'bg-white shadow-md border-l-4 border-blue-600 text-blue-900 font-semibold'
                         : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                    }`}
+                      }`}
                   >
                     <div className="space-y-1">
                       <div className="text-xs sm:text-sm font-bold flex items-center gap-2">
@@ -5799,7 +6188,7 @@ export default function StreamsList() {
               💡 Confused about which stream matches you?
             </h4>
             <p className="text-xs text-amber-800 leading-relaxed font-sans">
-              Our AI-driven interactive Aptitude Assessment helps compile a customized dossier of paths corresponding to your logic, biology, mechanical, or creative styles.
+              Our AI Counselor and personalized career roadmaps help compile a customized dossier of paths corresponding to your logic, biology, mechanical, or creative styles.
             </p>
           </div>
         </div>
@@ -5855,7 +6244,7 @@ export default function StreamsList() {
               <GraduationCap className="w-5 h-5 text-blue-600" />
               Popular Specialty Courses & Branches
             </h3>
-            
+
             {/* Friendly guidance introduction */}
             <div className="bg-blue-50/50 border border-blue-100 rounded-2xl p-4 mb-5 text-xs sm:text-sm text-slate-700 leading-relaxed font-sans font-medium">
               <p className="font-bold text-blue-800 flex items-center gap-1.5 mb-1">
@@ -5868,43 +6257,31 @@ export default function StreamsList() {
               <div className="flex flex-wrap gap-2 mb-6 p-1 bg-slate-100 rounded-2xl w-full sm:w-fit">
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveCategory('science');
-                    setSelectedCourse(null);
-                  }}
-                  className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${
-                    activeCategory === 'science'
+                  onClick={() => navigateToStream('12th_intermediate', 'science')}
+                  className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${activeCategory === 'science'
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                    }`}
                 >
                   Science Combinations
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveCategory('commerce');
-                    setSelectedCourse(null);
-                  }}
-                  className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${
-                    activeCategory === 'commerce'
+                  onClick={() => navigateToStream('12th_intermediate', 'commerce')}
+                  className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${activeCategory === 'commerce'
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                    }`}
                 >
                   Commerce Combinations
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveCategory('arts');
-                    setSelectedCourse(null);
-                  }}
-                  className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${
-                    activeCategory === 'arts'
+                  onClick={() => navigateToStream('12th_intermediate', 'arts')}
+                  className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${activeCategory === 'arts'
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                    }`}
                 >
                   Arts / Humanities
                 </button>
@@ -5915,15 +6292,15 @@ export default function StreamsList() {
               {(() => {
                 const coursesToRender = selectedStream?.id === '12th_intermediate'
                   ? selectedStream.courses.filter(course => {
-                      if (activeCategory === 'science') {
-                        return ['PCM', 'PCMC', 'PCME', 'PCMB', 'PCMS', 'PCB', 'PCBZ', 'PCBH'].some(prefix => course.name.startsWith(prefix));
-                      } else if (activeCategory === 'commerce') {
-                        return ['CEBA', 'SEBA', 'HEBA', 'ABMS', 'EBAC', 'BSBA', 'CSBA'].some(prefix => course.name.startsWith(prefix));
-                      } else if (activeCategory === 'arts') {
-                        return ['HEPS', 'HEPP', 'HESP', 'EPS', 'JPE'].some(prefix => course.name.startsWith(prefix));
-                      }
-                      return true;
-                    })
+                    if (activeCategory === 'science') {
+                      return ['PCM', 'PCMC', 'PCME', 'PCMB', 'PCMS', 'PCB', 'PCBZ', 'PCBH'].some(prefix => course.name.startsWith(prefix));
+                    } else if (activeCategory === 'commerce') {
+                      return ['CEBA', 'SEBA', 'HEBA', 'ABMS', 'EBAC', 'BSBA', 'CSBA'].some(prefix => course.name.startsWith(prefix));
+                    } else if (activeCategory === 'arts') {
+                      return ['HEPS', 'HEPP', 'HESP', 'EPS', 'JPE'].some(prefix => course.name.startsWith(prefix));
+                    }
+                    return true;
+                  })
                   : selectedStream.courses;
 
                 return coursesToRender.map((course, idx) => {
@@ -5932,7 +6309,7 @@ export default function StreamsList() {
                   return (
                     <div
                       key={idx}
-                      onClick={() => setSelectedCourse(course)}
+                      onClick={() => navigateToCourse(course)}
                       className="border border-slate-100 rounded-2xl p-5 hover:border-blue-200 hover:shadow-xs transition-all cursor-pointer bg-slate-50/50 group text-left relative"
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -5949,11 +6326,10 @@ export default function StreamsList() {
                               institute: `${selectedStream?.title || 'Academic Stream'} Track`
                             });
                           }}
-                          className={`p-1.5 rounded-lg border transition-all cursor-pointer shrink-0 ${
-                            isSaved
+                          className={`p-1.5 rounded-lg border transition-all cursor-pointer shrink-0 ${isSaved
                               ? 'bg-rose-50 border-rose-200 text-rose-500 hover:bg-rose-100'
                               : 'bg-white border-slate-200 text-slate-400 hover:text-slate-600 hover:bg-slate-50'
-                          }`}
+                            }`}
                           title={isSaved ? "Saved to profile" : "Save course pathway"}
                         >
                           <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-rose-500 text-rose-500' : ''}`} />
@@ -5963,7 +6339,7 @@ export default function StreamsList() {
                         <Calendar className="w-3.5 h-3.5" />
                         Duration: {course.duration}
                       </div>
-                      <p className="text-xs text-slate-655 mt-2 line-clamp-2 font-medium">
+                      <p className="text-xs text-slate-600 mt-2 line-clamp-2 font-medium">
                         {course.description}
                       </p>
                       <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-100">
@@ -5973,12 +6349,12 @@ export default function StreamsList() {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            window.dispatchEvent(new CustomEvent('navigate-tab-with-search', { 
-                              detail: { 
+                            window.dispatchEvent(new CustomEvent('navigate-tab-with-search', {
+                              detail: {
                                 tab: 'specializations',
                                 degreePreset: course.name,
                                 degreePresetToSpec: true
-                              } 
+                              }
                             }));
                           }}
                           className="bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-[9px] font-black uppercase tracking-wider px-2 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 shadow-3xs active:scale-95"
@@ -5998,271 +6374,289 @@ export default function StreamsList() {
       {/* Course Detail Modal */}
       {selectedCourse ? (() => {
         const course = selectedCourse as CourseDetail;
-        return (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in">
-            <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl border border-slate-100 p-6 sm:p-8 space-y-6 relative">
+        return createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 overflow-y-auto animate-fade-in"
+            style={{ background: 'rgba(0, 0, 0, 0.4)', backdropFilter: 'none' }}
+            onClick={() => setSelectedCourse(null)}
+          >
+            <div
+              className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl border border-slate-100 p-6 sm:p-8 space-y-6 relative"
+              onClick={(e) => e.stopPropagation()}
+            >
               <button
                 onClick={() => setSelectedCourse(null)}
                 className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 border border-slate-100 p-1.5 rounded-full hover:bg-slate-50 cursor-pointer"
               >
-              <Minimize2 className="w-5 h-5" />
-            </button>
-
-            <div>
-              <span className="bg-blue-50 text-blue-700 text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wide">
-                Prospectus Preview
-              </span>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">
-                {course.name}
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">Study Duration: {course.duration}</p>
-            </div>
-
-            <p className="text-slate-600 text-sm leading-relaxed">
-              {course.description}
-            </p>
-
-            <div className="bg-slate-50 rounded-2xl p-5 space-y-2">
-              <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                🎯 Minimum Eligibility Criteria
-              </h4>
-              <p className="text-xs text-slate-700 leading-relaxed">
-                {course.eligibility}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <h4 className="text-xs font-semibold text-slate-800 uppercase tracking-widest">
-                  📚 Key Subjects & Branches
-                </h4>
-                <div className="flex flex-wrap gap-1.5">
-                  {course.branches.map((b: string, i: number) => (
-                    <button 
-                      key={i} 
-                      onClick={() => {
-                        window.dispatchEvent(new CustomEvent('navigate-tab-with-search', { 
-                          detail: { 
-                            tab: 'specializations',
-                            degreePreset: b,
-                            degreePresetToSpec: true
-                          } 
-                        }));
-                      }}
-                      className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-2.5 py-1 rounded-md transition-all cursor-pointer border border-slate-200 hover:border-slate-300 active:scale-95 flex items-center gap-1 font-bold"
-                    >
-                      {b}
-                      <ExternalLink className="w-2.5 h-2.5" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <h4 className="text-xs font-semibold text-slate-800 uppercase tracking-widest">
-                  {selectedStreamId === '12th_intermediate' 
-                    ? '🎓 Recommended Degree Courses After PUC' 
-                    : '🚀 Practical Career Roles / Pathways'}
-                </h4>
-                <div className="flex flex-wrap gap-1.5">
-                  {course.careerProspects.map((c: string, i: number) => (
-                    <button 
-                      key={i} 
-                      onClick={() => {
-                        window.dispatchEvent(new CustomEvent('navigate-tab-with-search', { 
-                          detail: { 
-                            tab: 'specializations',
-                            degreePreset: c,
-                            degreePresetToSpec: true
-                          } 
-                        }));
-                      }}
-                      className="bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white text-xs px-2.5 py-1 rounded-md transition-all cursor-pointer border border-blue-100 hover:border-blue-600 active:scale-95 shadow-3xs flex items-center gap-1 font-bold"
-                    >
-                      {c}
-                      <ExternalLink className="w-2.5 h-2.5" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* HIGH-FIDELITY DEGREE AND CAREER PATHWAY PROGRESSION TIMELINE */}
-            {(() => {
-              const roadmap = getRoadmapForCourse(course.name, selectedStreamId || '');
-              return (
-                <div className="border-t border-slate-100 pt-6 mt-6 space-y-5">
-                  <div className="flex items-start gap-2.5">
-                    <div className="p-1.5 bg-blue-50 rounded-xl text-blue-700 mt-0.5">
-                      <Sparkles className="w-5 h-5 animate-pulse" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-extrabold text-slate-900 tracking-tight flex items-center gap-1.5">
-                        🗺️ Future College Degree & Career Roadmap
-                      </h4>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        A full chronological projections mapping from this course up to choosing high-tier degrees and peak industry roles.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="relative border-l-2 border-slate-100 pl-6 ml-3.5 space-y-8 py-2">
-                    {/* Step 1 */}
-                    <div className="relative">
-                      <div className="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full bg-blue-100 border-4 border-blue-600 shadow-sm" />
-                      <div className="space-y-1.5 text-left">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[9px] font-extrabold text-blue-600 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                            Step 1: Immediate Milestones
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-medium">(0 - 1 Years)</span>
-                        </div>
-                        <h5 className="text-xs font-bold text-slate-800 leading-normal">
-                          {roadmap.step1Title}
-                        </h5>
-                        <p className="text-xs text-slate-600 leading-relaxed font-sans font-medium">
-                          {roadmap.step1Desc}
-                        </p>
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {roadmap.step1Milestones.map((ms, idx) => (
-                            <span key={idx} className="bg-slate-50 text-slate-700 text-[10px] border border-slate-200 px-2.5 py-0.5 rounded-lg font-bold flex items-center gap-1">
-                              <CheckCircle2 className="w-3 h-3 text-blue-600 shrink-0" />
-                              {ms}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Step 2 */}
-                    <div className="relative">
-                      <div className="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full bg-pink-100 border-4 border-pink-500 shadow-sm" />
-                      <div className="space-y-1.5 text-left">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[9px] font-extrabold text-pink-600 bg-pink-50 border border-pink-100 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                            Step 2: Recommended College Degrees
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-medium">(3 - 4 Years)</span>
-                        </div>
-                        <h5 className="text-xs font-bold text-slate-800 leading-normal font-sans">
-                          {roadmap.step2Title}
-                        </h5>
-                        <p className="text-xs text-slate-600 leading-relaxed font-sans font-medium">
-                          {roadmap.step2Desc}
-                        </p>
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {roadmap.step2Milestones.map((ms, idx) => (
-                            <button 
-                              key={idx} 
-                              onClick={() => {
-                                window.dispatchEvent(new CustomEvent('navigate-tab-with-search', { 
-                                  detail: { 
-                                    tab: 'specializations',
-                                    degreePreset: ms,
-                                    degreePresetToSpec: true
-                                  } 
-                                }));
-                              }}
-                              className="bg-pink-50/50 hover:bg-pink-100 text-pink-700 text-[10px] border border-pink-100 px-2.5 py-0.5 rounded-lg font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95 shadow-3xs"
-                            >
-                              <GraduationCap className="w-3.5 h-3.5 text-pink-500 shrink-0" />
-                              {ms}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Step 3 */}
-                    <div className="relative">
-                      <div className="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full bg-emerald-100 border-4 border-emerald-500 shadow-sm" />
-                      <div className="space-y-1.5 text-left">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[9px] font-extrabold text-emerald-600 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                            Step 3: Advanced Specializations
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-medium">(2 Years PG)</span>
-                        </div>
-                        <h5 className="text-xs font-bold text-slate-800 leading-normal font-sans">
-                          {roadmap.step3Title}
-                        </h5>
-                        <p className="text-xs text-slate-600 leading-relaxed font-sans font-medium">
-                          {roadmap.step3Desc}
-                        </p>
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {roadmap.step3Milestones.map((ms, idx) => (
-                            <button 
-                              key={idx} 
-                              onClick={() => {
-                                // Try to find a degree related to this specialization to filter the hub
-                                // Or just go to the hub
-                                window.dispatchEvent(new CustomEvent('navigate-tab-with-search', { 
-                                  detail: { 
-                                    tab: 'specializations',
-                                    degreePreset: ms,
-                                    degreePresetToSpec: true
-                                  } 
-                                }));
-                              }}
-                              className="bg-emerald-50/50 hover:bg-emerald-100 text-emerald-800 text-[10px] border border-emerald-100 px-2.5 py-0.5 rounded-lg font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95 shadow-3xs"
-                            >
-                              <TrendingUp className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                              {ms}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Step 4 */}
-                    <div className="relative">
-                      <div className="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full bg-indigo-100 border-4 border-indigo-600 shadow-md animate-pulse" />
-                      <div className="space-y-1.5 text-left">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[9px] font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                            Step 4: Peak Professional Careers
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-medium">(Industry Destination)</span>
-                        </div>
-                        <h5 className="text-xs font-bold text-indigo-900 leading-normal font-sans">
-                          {roadmap.step4Title}
-                        </h5>
-                        <p className="text-xs text-slate-600 leading-relaxed font-sans font-medium">
-                          {roadmap.step4Desc}
-                        </p>
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {roadmap.step4Milestones.map((ms, idx) => (
-                            <span key={idx} className="bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] px-2.5 py-0.5 rounded-lg font-extrabold flex items-center gap-1 transition-all shadow-xs leading-normal cursor-default">
-                              <Milestone className="w-3 h-3 text-yellow-300 shrink-0" />
-                              {ms}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
-            <div className="pt-4 border-t border-slate-100 text-right">
-              <button
-                onClick={() => setSelectedCourse(null)}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs py-2 px-6 rounded-lg cursor-pointer transition-all"
-              >
-                Close View
+                <Minimize2 className="w-5 h-5" />
               </button>
+
+              <div>
+                <span className="bg-blue-50 text-blue-700 text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wide">
+                  Prospectus Preview
+                </span>
+                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">
+                  {course.name}
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">Study Duration: {course.duration}</p>
+              </div>
+
+              <p className="text-slate-600 text-sm leading-relaxed">
+                {course.description}
+              </p>
+
+              <div className="bg-slate-50 rounded-2xl p-5 space-y-2">
+                <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  🎯 Minimum Eligibility Criteria
+                </h4>
+                <p className="text-xs text-slate-700 leading-relaxed">
+                  {course.eligibility}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <h4 className="text-xs font-semibold text-slate-800 uppercase tracking-widest">
+                    📚 Key Subjects & Branches
+                  </h4>
+                  <div className="flex flex-wrap gap-1.5">
+                    {course.branches.map((b: string, i: number) => (
+                      <button
+                        key={i}
+                        onClick={() => {
+                          window.dispatchEvent(new CustomEvent('navigate-tab-with-search', {
+                            detail: {
+                              tab: 'specializations',
+                              degreePreset: b,
+                              degreePresetToSpec: true
+                            }
+                          }));
+                        }}
+                        className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-2.5 py-1 rounded-md transition-all cursor-pointer border border-slate-200 hover:border-slate-300 active:scale-95 flex items-center gap-1 font-bold"
+                      >
+                        {b}
+                        <ExternalLink className="w-2.5 h-2.5" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <h4 className="text-xs font-semibold text-slate-800 uppercase tracking-widest">
+                    {selectedStreamId === '12th_intermediate'
+                      ? '🎓 Recommended Degree Courses After PUC'
+                      : '🚀 Practical Career Roles / Pathways'}
+                  </h4>
+                  <div className="flex flex-wrap gap-1.5">
+                    {course.careerProspects.map((c: string, i: number) => (
+                      <button
+                        key={i}
+                        onClick={() => {
+                          window.dispatchEvent(new CustomEvent('navigate-tab-with-search', {
+                            detail: {
+                              tab: 'specializations',
+                              degreePreset: c,
+                              degreePresetToSpec: true
+                            }
+                          }));
+                        }}
+                        className="bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white text-xs px-2.5 py-1 rounded-md transition-all cursor-pointer border border-blue-100 hover:border-blue-600 active:scale-95 shadow-3xs flex items-center gap-1 font-bold"
+                      >
+                        {c}
+                        <ExternalLink className="w-2.5 h-2.5" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* HIGH-FIDELITY DEGREE AND CAREER PATHWAY PROGRESSION TIMELINE */}
+              {(() => {
+                const roadmap = getRoadmapForCourse(course.name, selectedStreamId || '');
+                return (
+                  <div className="border-t border-slate-100 pt-6 mt-6 space-y-5">
+                    <div className="flex items-start gap-2.5">
+                      <div className="p-1.5 bg-blue-50 rounded-xl text-blue-700 mt-0.5">
+                        <Sparkles className="w-5 h-5 animate-pulse" />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-extrabold text-slate-900 tracking-tight flex items-center gap-1.5">
+                          🗺️ Future College Degree & Career Roadmap
+                        </h4>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          A full chronological projections mapping from this course up to choosing high-tier degrees and peak industry roles.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="relative border-l-2 border-slate-100 pl-6 ml-3.5 space-y-8 py-2">
+                      {/* Step 1 */}
+                      <div className="relative">
+                        <div className="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full bg-blue-100 border-4 border-blue-600 shadow-sm" />
+                        <div className="space-y-1.5 text-left">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[9px] font-extrabold text-blue-600 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                              Step 1: Immediate Milestones
+                            </span>
+                            <span className="text-[10px] text-slate-400 font-medium">(0 - 1 Years)</span>
+                          </div>
+                          <h5 className="text-xs font-bold text-slate-800 leading-normal">
+                            {roadmap.step1Title}
+                          </h5>
+                          <p className="text-xs text-slate-600 leading-relaxed font-sans font-medium">
+                            {roadmap.step1Desc}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {roadmap.step1Milestones.map((ms, idx) => (
+                              <span key={idx} className="bg-slate-50 text-slate-700 text-[10px] border border-slate-200 px-2.5 py-0.5 rounded-lg font-bold flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3 text-blue-600 shrink-0" />
+                                {ms}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Step 2 */}
+                      <div className="relative">
+                        <div className="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full bg-pink-100 border-4 border-pink-500 shadow-sm" />
+                        <div className="space-y-1.5 text-left">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[9px] font-extrabold text-pink-600 bg-pink-50 border border-pink-100 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                              Step 2: Recommended College Degrees
+                            </span>
+                            <span className="text-[10px] text-slate-400 font-medium">(3 - 4 Years)</span>
+                          </div>
+                          <h5 className="text-xs font-bold text-slate-800 leading-normal font-sans">
+                            {roadmap.step2Title}
+                          </h5>
+                          <p className="text-xs text-slate-600 leading-relaxed font-sans font-medium">
+                            {roadmap.step2Desc}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {roadmap.step2Milestones.map((ms, idx) => (
+                              <button
+                                key={idx}
+                                onClick={() => {
+                                  window.dispatchEvent(new CustomEvent('navigate-tab-with-search', {
+                                    detail: {
+                                      tab: 'specializations',
+                                      degreePreset: ms,
+                                      degreePresetToSpec: true
+                                    }
+                                  }));
+                                }}
+                                className="bg-pink-50/50 hover:bg-pink-100 text-pink-700 text-[10px] border border-pink-100 px-2.5 py-0.5 rounded-lg font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95 shadow-3xs"
+                              >
+                                <GraduationCap className="w-3.5 h-3.5 text-pink-500 shrink-0" />
+                                {ms}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Step 3 */}
+                      <div className="relative">
+                        <div className="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full bg-emerald-100 border-4 border-emerald-500 shadow-sm" />
+                        <div className="space-y-1.5 text-left">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[9px] font-extrabold text-emerald-600 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                              Step 3: Advanced Specializations
+                            </span>
+                            <span className="text-[10px] text-slate-400 font-medium">(2 Years PG)</span>
+                          </div>
+                          <h5 className="text-xs font-bold text-slate-800 leading-normal font-sans">
+                            {roadmap.step3Title}
+                          </h5>
+                          <p className="text-xs text-slate-600 leading-relaxed font-sans font-medium">
+                            {roadmap.step3Desc}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {roadmap.step3Milestones.map((ms, idx) => (
+                              <button
+                                key={idx}
+                                onClick={() => {
+                                  // Try to find a degree related to this specialization to filter the hub
+                                  // Or just go to the hub
+                                  window.dispatchEvent(new CustomEvent('navigate-tab-with-search', {
+                                    detail: {
+                                      tab: 'specializations',
+                                      degreePreset: ms,
+                                      degreePresetToSpec: true
+                                    }
+                                  }));
+                                }}
+                                className="bg-emerald-50/50 hover:bg-emerald-100 text-emerald-800 text-[10px] border border-emerald-100 px-2.5 py-0.5 rounded-lg font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95 shadow-3xs"
+                              >
+                                <TrendingUp className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                                {ms}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Step 4 */}
+                      <div className="relative">
+                        <div className="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full bg-indigo-100 border-4 border-indigo-600 shadow-md animate-pulse" />
+                        <div className="space-y-1.5 text-left">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[9px] font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                              Step 4: Peak Professional Careers
+                            </span>
+                            <span className="text-[10px] text-slate-400 font-medium">(Industry Destination)</span>
+                          </div>
+                          <h5 className="text-xs font-bold text-indigo-900 leading-normal font-sans">
+                            {roadmap.step4Title}
+                          </h5>
+                          <p className="text-xs text-slate-600 leading-relaxed font-sans font-medium">
+                            {roadmap.step4Desc}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {roadmap.step4Milestones.map((ms, idx) => (
+                              <span key={idx} className="bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] px-2.5 py-0.5 rounded-lg font-extrabold flex items-center gap-1 transition-all shadow-xs leading-normal cursor-default">
+                                <Milestone className="w-3 h-3 text-yellow-300 shrink-0" />
+                                {ms}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              <div className="pt-4 border-t border-slate-100 text-right">
+                <button
+                  onClick={() => setSelectedCourse(null)}
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs py-2 px-6 rounded-lg cursor-pointer transition-all"
+                >
+                  Close View
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
+          </div>,
+          document.body
         );
       })() : null}
 
       {/* 110 Specializations Directory Modal */}
-      {showSpecializationsModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4 z-50 animate-fade-in text-slate-850">
-          <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[90vh] overflow-hidden shadow-2xl border border-slate-100 flex flex-col relative select-none">
-            
+      {showSpecializationsModal && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 overflow-y-auto animate-fade-in text-slate-850"
+          style={{ background: 'rgba(0, 0, 0, 0.4)', backdropFilter: 'none' }}
+          onClick={() => {
+            setShowSpecializationsModal(false);
+            setActiveSpecialization(null);
+          }}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-5xl w-full max-h-[85vh] overflow-hidden shadow-2xl border border-slate-100 flex flex-col relative select-none"
+            onClick={(e) => e.stopPropagation()}
+          >
+
             {/* Modal Header */}
             <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-indigo-50/40">
               <div className="text-left space-y-1">
@@ -6332,11 +6726,10 @@ export default function StreamsList() {
                   <button
                     key={cat}
                     onClick={() => setSpecCategoryFilter(cat)}
-                    className={`px-3 py-1 rounded-full text-[10px] font-bold border transition-all cursor-pointer ${
-                      specCategoryFilter === cat
+                    className={`px-3 py-1 rounded-full text-[10px] font-bold border transition-all cursor-pointer ${specCategoryFilter === cat
                         ? 'bg-indigo-650 border-indigo-650 text-white shadow-3xs'
                         : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-350'
-                    }`}
+                      }`}
                   >
                     {cat === 'all' ? 'All' : cat}
                   </button>
@@ -6346,17 +6739,17 @@ export default function StreamsList() {
 
             {/* Modal Body - List & Detail Splitscreen */}
             <div className="flex-1 flex overflow-hidden min-h-0 bg-slate-50/30">
-              
+
               {/* Left Column: List */}
               <div className={`w-full ${activeSpecialization ? 'hidden lg:block lg:w-[45%]' : 'w-full'} border-r border-slate-100 overflow-y-auto p-4 sm:p-6 space-y-3`}>
                 <div className="flex justify-between items-center text-[10px] font-extrabold text-slate-400 uppercase tracking-widest font-mono pb-1 border-b border-slate-100">
                   <span>Specialized Division Lists</span>
                   <span>{
                     ENGINEERING_SPECIALIZATIONS_DATABASE.filter(spec => {
-                      const matchesSearch = spec.name.toLowerCase().includes(specSearchQuery.toLowerCase()) || 
-                                            spec.description.toLowerCase().includes(specSearchQuery.toLowerCase()) ||
-                                            spec.subjects.some(s => s.toLowerCase().includes(specSearchQuery.toLowerCase())) ||
-                                            spec.roles.some(r => r.toLowerCase().includes(specSearchQuery.toLowerCase()));
+                      const matchesSearch = spec.name.toLowerCase().includes(specSearchQuery.toLowerCase()) ||
+                        spec.description.toLowerCase().includes(specSearchQuery.toLowerCase()) ||
+                        spec.subjects.some(s => s.toLowerCase().includes(specSearchQuery.toLowerCase())) ||
+                        spec.roles.some(r => r.toLowerCase().includes(specSearchQuery.toLowerCase()));
                       const matchesCategory = specCategoryFilter === 'all' || spec.category === specCategoryFilter;
                       return matchesSearch && matchesCategory;
                     }).length
@@ -6365,29 +6758,28 @@ export default function StreamsList() {
 
                 <div className="space-y-2.5">
                   {ENGINEERING_SPECIALIZATIONS_DATABASE.filter(spec => {
-                    const matchesSearch = spec.name.toLowerCase().includes(specSearchQuery.toLowerCase()) || 
-                                          spec.description.toLowerCase().includes(specSearchQuery.toLowerCase()) ||
-                                          spec.subjects.some(s => s.toLowerCase().includes(specSearchQuery.toLowerCase())) ||
-                                          spec.roles.some(r => r.toLowerCase().includes(specSearchQuery.toLowerCase()));
+                    const matchesSearch = spec.name.toLowerCase().includes(specSearchQuery.toLowerCase()) ||
+                      spec.description.toLowerCase().includes(specSearchQuery.toLowerCase()) ||
+                      spec.subjects.some(s => s.toLowerCase().includes(specSearchQuery.toLowerCase())) ||
+                      spec.roles.some(r => r.toLowerCase().includes(specSearchQuery.toLowerCase()));
                     const matchesCategory = specCategoryFilter === 'all' || spec.category === specCategoryFilter;
                     return matchesSearch && matchesCategory;
                   }).length > 0 ? (
                     ENGINEERING_SPECIALIZATIONS_DATABASE.filter(spec => {
-                      const matchesSearch = spec.name.toLowerCase().includes(specSearchQuery.toLowerCase()) || 
-                                            spec.description.toLowerCase().includes(specSearchQuery.toLowerCase()) ||
-                                            spec.subjects.some(s => s.toLowerCase().includes(specSearchQuery.toLowerCase())) ||
-                                            spec.roles.some(r => r.toLowerCase().includes(specSearchQuery.toLowerCase()));
+                      const matchesSearch = spec.name.toLowerCase().includes(specSearchQuery.toLowerCase()) ||
+                        spec.description.toLowerCase().includes(specSearchQuery.toLowerCase()) ||
+                        spec.subjects.some(s => s.toLowerCase().includes(specSearchQuery.toLowerCase())) ||
+                        spec.roles.some(r => r.toLowerCase().includes(specSearchQuery.toLowerCase()));
                       const matchesCategory = specCategoryFilter === 'all' || spec.category === specCategoryFilter;
                       return matchesSearch && matchesCategory;
                     }).map((spec) => (
                       <button
                         key={spec.rank}
                         onClick={() => setActiveSpecialization(spec)}
-                        className={`w-full text-left p-4 rounded-2xl border transition-all flex justify-between items-center gap-4 cursor-pointer focus:outline-none ${
-                          activeSpecialization?.rank === spec.rank
+                        className={`w-full text-left p-4 rounded-2xl border transition-all flex justify-between items-center gap-4 cursor-pointer focus:outline-none ${activeSpecialization?.rank === spec.rank
                             ? 'bg-indigo-50/50 border-2 border-indigo-600 ring-4 ring-indigo-50/30'
                             : 'bg-white hover:bg-slate-50 border-slate-200/80 hover:border-indigo-200'
-                        }`}
+                          }`}
                       >
                         <div className="space-y-1 flex-1 min-w-0 pr-2">
                           <div className="flex items-center flex-wrap gap-1.5">
@@ -6447,13 +6839,12 @@ export default function StreamsList() {
                           <span className="bg-indigo-50 border border-indigo-150 text-indigo-700 text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md">
                             {activeSpecialization.category}
                           </span>
-                          <span className={`border text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md ${
-                            activeSpecialization.demand.includes('Critical') 
-                              ? 'bg-rose-50 text-rose-700 border-rose-100' 
+                          <span className={`border text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md ${activeSpecialization.demand.includes('Critical')
+                              ? 'bg-rose-50 text-rose-700 border-rose-100'
                               : activeSpecialization.demand.includes('Emerging')
-                              ? 'bg-amber-50 text-amber-700 border-amber-100'
-                              : 'bg-emerald-50 text-emerald-700 border-emerald-100'
-                          }`}>
+                                ? 'bg-amber-50 text-amber-700 border-amber-100'
+                                : 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                            }`}>
                             {activeSpecialization.demand}
                           </span>
                         </div>
@@ -6543,8 +6934,11 @@ export default function StreamsList() {
             </div>
 
           </div>
-        </div>
+        </div>,
+        document.body
       )}
+
+      {renderFloatingComparisonButton()}
     </div>
   );
 }

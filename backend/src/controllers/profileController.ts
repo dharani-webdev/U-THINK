@@ -1,6 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware.js';
 import User, { computeProfileStrength } from '../models/User.js';
+import { sendWhatsAppNotification } from '../services/whatsappService.js';
 
 /**
  * @desc    Get full student profile for the authenticated user
@@ -134,6 +135,15 @@ export const updateProfile = async (req: AuthRequest, res: Response, next: NextF
     const strength = computeProfileStrength(user.toObject());
     // Save updated strength
     await User.findByIdAndUpdate(userId, { $set: { profileStrength: strength } });
+
+    // Send WhatsApp Profile Saved / Updated Notification if phone number is present
+    if (user.phoneNumber && user.phoneNumber.replace(/\D/g, '').length >= 7) {
+      const completionText = profileComplete ? ' completed (100%)' : ' updated';
+      sendWhatsAppNotification(
+        user.phoneNumber,
+        `✅ *U THINK Profile Updated*\n\nHello ${user.name}, your student profile has been successfully${completionText} in MongoDB!\n\nProfile Strength: *${strength}%*\nTarget Exam / Career: *${user.targetExam || user.careerGoal || 'Not specified'}*`
+      ).catch(err => console.error('[WHATSAPP PROFILE UPDATE ERROR]', err));
+    }
 
     res.json({
       id: user._id,

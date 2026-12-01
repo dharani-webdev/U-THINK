@@ -154,15 +154,35 @@ router.post('/', protect, async (req: AuthRequest, res: Response, next: NextFunc
       generatedAt: new Date().toISOString(),
     });
   } catch (error: any) {
-    if (error.status === 429 || error?.error?.code === 429) {
-      res.status(429).json({ error: 'Daily AI limit reached. Please try again tomorrow.' });
-      return;
+    console.error('⚠️ Unexpected error during roadmap endpoint execution:', error);
+    try {
+      const authUser = req.user;
+      const userDoc = authUser ? await User.findById(authUser.id) : null;
+      const user = userDoc || authUser || {};
+      const fallbackResult = await generateCareerRoadmap(user as any, {}, undefined, undefined);
+
+      res.json({
+        roadmap: fallbackResult.stages,
+        classLevel: fallbackResult.context.levelLabel,
+        stream: fallbackResult.context.streamLabel,
+        context: {
+          level: fallbackResult.context.levelLabel,
+          stream: fallbackResult.context.streamLabel,
+          branch: fallbackResult.context.branch,
+        },
+        aiSuggestedExam: fallbackResult.aiSuggestedExam,
+        selectedExam: fallbackResult.aiSuggestedExam,
+        aiSuggestedDegree: fallbackResult.aiSuggestedDegree,
+        selectedDegree: fallbackResult.aiSuggestedDegree,
+        jobs: fallbackResult.jobs,
+        pgOptions: fallbackResult.pgOptions,
+        phdOptions: fallbackResult.phdOptions,
+        roadmapVersion: 1,
+        generatedAt: new Date().toISOString(),
+      });
+    } catch (fallbackErr) {
+      next(fallbackErr);
     }
-    if (error.status === 503 || error?.error?.code === 503) {
-      res.status(503).json({ error: 'AI service is currently overloaded. Please try again later.' });
-      return;
-    }
-    next(error);
   }
 });
 

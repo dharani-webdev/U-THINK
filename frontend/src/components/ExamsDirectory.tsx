@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useTrackedExams } from '../hooks/useTrackedExams';
 import { useReminders } from '../hooks/useReminders';
 import { useSavedPathways } from '../hooks/useSavedPathways';
@@ -2770,17 +2771,17 @@ export default function ExamsDirectory({ initialTab = 'exams', onNavigateToSpec,
       </div>
 
       {/* Header and Controls */}
-      <div className="flex items-center gap-4 bg-white p-2 rounded-2xl border border-slate-300 shadow-sm overflow-x-auto scrollbar-none whitespace-nowrap">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-2.5 rounded-2xl border border-slate-200 shadow-xs">
         
-        <div className="flex gap-1 shrink-0 items-center">
+        <div className="flex gap-1.5 shrink-0 items-center overflow-x-auto scrollbar-none pb-1 md:pb-0">
           <button 
-            className={`px-4 py-2 rounded-xl text-sm font-black transition-all flex items-center gap-2 ${activeTab === 'exams' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-50'}`}
+            className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'exams' ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-700 hover:bg-slate-100'}`}
             onClick={() => setActiveTab('exams')}
           >
             🔥 Exams Hub
           </button>
           <button 
-            className={`px-4 py-2 rounded-xl text-sm font-black transition-all flex items-center gap-2 ${activeTab === 'degrees' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-50'}`}
+            className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'degrees' ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-700 hover:bg-slate-100'}`}
             onClick={() => {
               setActiveTab('degrees');
               setDegreeViewMode('mindmap');
@@ -2789,30 +2790,36 @@ export default function ExamsDirectory({ initialTab = 'exams', onNavigateToSpec,
             🎓 Degrees & Profiles Directory
           </button>
           <button 
-            className={`px-4 py-2 rounded-xl text-sm font-black transition-all flex items-center gap-2 ${activeTab === 'specializations' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-50'}`}
+            className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'specializations' ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-700 hover:bg-slate-100'}`}
             onClick={() => setActiveTab('specializations')}
           >
             ⭐ Specializations Hub
           </button>
           <button 
-            className={`px-4 py-2 rounded-xl text-sm font-black transition-all flex items-center gap-2 ${activeTab === 'compare' as any ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-50'}`}
+            className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'compare' as any ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-700 hover:bg-slate-100'}`}
             onClick={() => setActiveTab('compare' as any)}
           >
             ⚖️ Compare Degrees
           </button>
         </div>
         
-        <div className="w-px h-8 bg-slate-200 shrink-0 hidden md:block"></div>
-        
-        <div className="relative w-full min-w-[200px] shrink-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <div className="relative w-full md:w-72 lg:w-80 shrink-0">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
           <input 
             type="text" 
             placeholder="Search database..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+            className="w-full pl-10 pr-9 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/80 focus:bg-white text-xs sm:text-sm font-semibold text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none transition-all"
           />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -3602,9 +3609,16 @@ export default function ExamsDirectory({ initialTab = 'exams', onNavigateToSpec,
 
       
       {/* Exam details modal */}
-      {selectedExamForModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center p-4 md:p-6 animate-fade-in">
-          <div className="bg-white rounded-[2rem] w-full max-w-2xl overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[85vh]">
+      {selectedExamForModal && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 md:p-6 overflow-y-auto animate-fade-in"
+          style={{ background: 'rgba(0, 0, 0, 0.4)', backdropFilter: 'none' }}
+          onClick={() => setSelectedExamForModal(null)}
+        >
+          <div
+            className="bg-white rounded-[2rem] w-full max-w-2xl overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[85vh] relative"
+            onClick={(e) => e.stopPropagation()}
+          >
             {/* Header */}
             <div className="p-6 md:p-8 border-b border-slate-100 flex flex-col gap-4 bg-slate-50/50">
               <div className="flex items-start justify-between">
@@ -3692,16 +3706,7 @@ export default function ExamsDirectory({ initialTab = 'exams', onNavigateToSpec,
                 >
                   💼 Careers & Salary
                 </button>
-                <button
-                  onClick={() => setActiveModalTab('resources')}
-                  className={`flex-1 py-2 text-center text-xs font-extrabold rounded-xl transition-all ${
-                    activeModalTab === 'resources'
-                      ? 'bg-white text-blue-700 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  📚 Prep Kit
-                </button>
+
               </div>
             </div>
 
@@ -4115,276 +4120,7 @@ export default function ExamsDirectory({ initialTab = 'exams', onNavigateToSpec,
                   </div>
                 )}
 
-                {/* TAB 4: RESOURCES KIT */}
-                {activeModalTab === 'resources' && (
-                  <div className="space-y-8 animate-fade-in text-left">
-                    
-                    {/* Part A: Interactive Exam Study Planner */}
-                    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
-                      <div className="flex items-center justify-between border-b border-slate-200/60 pb-3">
-                        <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                          <Calendar className="w-4 h-4 text-indigo-600" /> INTERACTIVE EXAM STUDY PLANNER
-                        </h4>
-                        <span className="text-[9px] font-black bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded border border-indigo-100 uppercase tracking-wider">
-                          Counselor System
-                        </span>
-                      </div>
 
-                      <p className="text-xs font-bold text-slate-600">
-                        Input your available parameters below to let our AI Counselor map out a custom step-by-step target preparation schedule.
-                      </p>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div>
-                          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Target Exam Year</label>
-                          <select
-                            value={plannerYear}
-                            onChange={(e) => { setPlannerYear(e.target.value); setPlannerGenerated(false); }}
-                            className="w-full text-xs font-extrabold bg-white border border-slate-200 rounded-xl p-2 focus:ring-1 focus:ring-blue-500"
-                          >
-                            <option value="2027">2027 Cycle</option>
-                            <option value="2028">2028 Cycle</option>
-                            <option value="2029">2029 Cycle</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Your Base Level</label>
-                          <select
-                            value={plannerLevel}
-                            onChange={(e) => { setPlannerLevel(e.target.value); setPlannerGenerated(false); }}
-                            className="w-full text-xs font-extrabold bg-white border border-slate-200 rounded-xl p-2 focus:ring-1 focus:ring-blue-500"
-                          >
-                            <option value="Beginner">Beginner (Fundamentals needed)</option>
-                            <option value="Intermediate">Intermediate (Concepts cleared)</option>
-                            <option value="Advanced">Advanced (Revision & Test mode)</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Study Hours / Day</label>
-                          <select
-                            value={plannerHours}
-                            onChange={(e) => { setPlannerHours(e.target.value); setPlannerGenerated(false); }}
-                            className="w-full text-xs font-extrabold bg-white border border-slate-200 rounded-xl p-2 focus:ring-1 focus:ring-blue-500"
-                          >
-                            <option value="2-4">2 - 4 Hours / day</option>
-                            <option value="5-7">5 - 7 Hours / day</option>
-                            <option value="8+">8+ Hours / day (Full-time)</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={() => setPlannerGenerated(true)}
-                        className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black transition-colors shadow-sm flex items-center justify-center gap-1.5"
-                      >
-                        <Sparkles className="w-4 h-4 fill-white" /> Generate Custom Milestone Roadmap
-                      </button>
-
-                      {plannerGenerated && (
-                        <div className="bg-white border border-slate-200 rounded-2xl p-4.5 space-y-4 animate-fade-in text-left">
-                          <h5 className="text-xs font-black text-slate-900 flex items-center gap-1.5">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                            TAILORED ROADMAP ({plannerYear} - {plannerLevel} Route)
-                          </h5>
-                          
-                          <div className="space-y-3.5 border-l-2 border-indigo-100 pl-4 relative ml-2">
-                            <div className="relative">
-                              <span className="absolute -left-6 top-1 w-3.5 h-3.5 bg-indigo-500 rounded-full border-4 border-white ring-1 ring-indigo-500"></span>
-                              <h6 className="text-xs font-extrabold text-slate-800">Month 1 - 3: Foundational Concepts Phase</h6>
-                              <p className="text-[11px] text-slate-500 font-bold mt-0.5 leading-relaxed">
-                                {plannerLevel === 'Beginner' 
-                                  ? `Devote ${plannerHours} hours daily strictly to conceptual lectures and core standard text books. Aim to cover 100% of the syllabus definitions, equations and base theories. Do not skip basics.`
-                                  : `Revise weak syllabus corners. Focus deeply on top-weighted categories like ${detailedFacts?.weightages?.[0]?.subject || 'Core Trades'}. Solve sectional practice questions.`}
-                              </p>
-                            </div>
-                            
-                            <div className="relative">
-                              <span className="absolute -left-6 top-1 w-3.5 h-3.5 bg-indigo-500 rounded-full border-4 border-white ring-1 ring-indigo-500"></span>
-                              <h6 className="text-xs font-extrabold text-slate-800">Month 4 - 6: Intensive Practice & PYQ Blitz</h6>
-                              <p className="text-[11px] text-slate-500 font-bold mt-0.5 leading-relaxed">
-                                Begin daily chapter quizzes. Solve previous 10 years of solved question papers. Target speed-solving tricks and negative-marking prevention strategies.
-                              </p>
-                            </div>
-
-                            <div className="relative">
-                              <span className="absolute -left-6 top-1 w-3.5 h-3.5 bg-indigo-500 rounded-full border-4 border-white ring-1 ring-indigo-500"></span>
-                              <h6 className="text-xs font-extrabold text-slate-800">Month 7 - 9: Mock Tests Series & Speed Tuning</h6>
-                              <p className="text-[11px] text-slate-500 font-bold mt-0.5 leading-relaxed">
-                                Take 2 full-length simulated mock exams under strict exam-hall timing constraints every week. Analyze mistakes logs carefully. Target a standard 95th percentile accuracy.
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="p-3 bg-emerald-50/50 border border-emerald-100 rounded-xl text-[11px] font-semibold text-emerald-800 leading-relaxed">
-                            💡 <strong>Tip from the Counselor:</strong> Based on your {plannerHours} hours plan, we recommend splitting your study hours: 60% on technical/core practice and 40% on test-taking stamina and mock corrections.
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Part B: Micro-Aptitude practice quiz */}
-                    {quizQuestions && quizQuestions.length > 0 && (
-                      <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm text-left">
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                          <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                            <HelpCircle className="w-4 h-4 text-purple-600" /> INSTANT APTITUDE MOCK TEST
-                          </h4>
-                          <span className="text-[9px] font-black bg-purple-50 text-purple-600 px-2 py-0.5 rounded border border-purple-100 uppercase tracking-wider">
-                            Real Syllabus MCQ
-                          </span>
-                        </div>
-
-                        <p className="text-xs font-semibold text-slate-600 leading-relaxed">
-                          Test your knowledge instantly with these official syllabus level previous year questions!
-                        </p>
-
-                        <div className="space-y-5 text-left">
-                          {quizQuestions.map((q, idx) => {
-                            const isSelected = quizAnswers[q.id] !== undefined;
-                            const chosenIdx = Number(quizAnswers[q.id]);
-                            const isCorrect = chosenIdx === q.correctIndex;
-                            return (
-                              <div key={q.id} className="p-4 bg-slate-50/50 border border-slate-150 rounded-xl space-y-3">
-                                <h5 className="text-xs font-black text-slate-800 leading-relaxed">
-                                  Q{idx + 1}. {q.question}
-                                </h5>
-                                
-                                <div className="space-y-1.5">
-                                  {q.options.map((option, optIdx) => {
-                                    const optStr = String(optIdx);
-                                    const isChosenOpt = quizAnswers[q.id] === optStr;
-                                    let btnStyle = "border-slate-200 hover:bg-slate-50 text-slate-700 bg-white";
-                                    
-                                    if (quizSubmitted) {
-                                      if (optIdx === q.correctIndex) {
-                                        btnStyle = "border-emerald-300 bg-emerald-50 text-emerald-900";
-                                      } else if (isChosenOpt) {
-                                        btnStyle = "border-rose-300 bg-rose-50 text-rose-950";
-                                      } else {
-                                        btnStyle = "border-slate-200 bg-white text-slate-400";
-                                      }
-                                    } else if (isChosenOpt) {
-                                      btnStyle = "border-blue-500 bg-blue-50/50 text-blue-900 font-bold";
-                                    }
-
-                                    return (
-                                      <button
-                                        key={optIdx}
-                                        disabled={quizSubmitted}
-                                        onClick={() => setQuizAnswers(prev => ({ ...prev, [q.id]: optStr }))}
-                                        className={`w-full p-2.5 text-xs text-left rounded-xl border transition-all flex items-center gap-2 ${btnStyle}`}
-                                      >
-                                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold border shrink-0 ${
-                                          isChosenOpt ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300 text-slate-500 bg-slate-50'
-                                        }`}>
-                                          {String.fromCharCode(65 + optIdx)}
-                                        </span>
-                                        <span>{option}</span>
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-
-                                {quizSubmitted && (
-                                  <div className={`p-3.5 rounded-xl border text-[11px] leading-relaxed space-y-1 ${
-                                    isCorrect ? 'bg-emerald-50/30 border-emerald-150 text-emerald-800' : 'bg-rose-50/30 border-rose-150 text-rose-800'
-                                  }`}>
-                                    <div className="font-extrabold flex items-center gap-1">
-                                      {isCorrect ? '✓ Correct Answer!' : `✗ Incorrect (Selected: Option ${String.fromCharCode(65 + chosenIdx)})`}
-                                    </div>
-                                    <p className="font-medium text-slate-600 mt-1">
-                                      <strong>Explanation:</strong> {q.explanation}
-                                    </p>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        {!quizSubmitted ? (
-                          <button
-                            disabled={Object.keys(quizAnswers).length < quizQuestions.length}
-                            onClick={() => setQuizSubmitted(true)}
-                            className="w-full py-2.5 bg-purple-600 hover:bg-purple-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-xl text-xs font-black transition-all shadow-sm"
-                          >
-                            Submit Practice Quiz Answers
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => { setQuizSubmitted(false); setQuizAnswers({}); }}
-                            className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 rounded-xl text-xs font-black transition-all"
-                          >
-                            Reset & Try Again
-                          </button>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Part C: Web References */}
-                    <div className="space-y-3">
-                      <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                        <BookOpen className="w-4 h-4 text-blue-600" /> RECOMMENDED PREPARATION KITS & VERIFIED LINKS
-                      </h4>
-
-                      <div className="space-y-2.5 text-left">
-                        <a 
-                          href={`https://www.google.com/search?q=${encodeURIComponent(selectedExamForModal.name + " official website")}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center justify-between p-4 bg-blue-50/50 hover:bg-blue-50 border border-blue-100 rounded-2xl group transition-all duration-200"
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className="p-2 bg-blue-100 text-blue-600 rounded-xl group-hover:scale-110 transition-transform">
-                              <BookOpen className="w-4 h-4" />
-                            </div>
-                            <div className="text-left">
-                              <h5 className="text-sm font-black text-slate-800 group-hover:text-blue-700 transition-colors">Official Website & Latest Notifications</h5>
-                              <p className="text-[11px] text-slate-500 font-semibold mt-0.5">Direct search for recruitment schedules, syllabus updates, and eligibility portals</p>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-blue-400 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
-                        </a>
-
-                        <a 
-                          href={`https://www.google.com/search?q=${encodeURIComponent(selectedExamForModal.name + " syllabus and exam pattern")}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center justify-between p-4 bg-emerald-50/50 hover:bg-emerald-50 border border-emerald-100 rounded-2xl group transition-all duration-200"
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className="p-2 bg-emerald-100 text-emerald-600 rounded-xl group-hover:scale-110 transition-transform">
-                              <BookOpen className="w-4 h-4" />
-                            </div>
-                            <div className="text-left">
-                              <h5 className="text-sm font-black text-slate-800 group-hover:text-emerald-700 transition-colors">Comprehensive Syllabus & Sectional Weights</h5>
-                              <p className="text-[11px] text-slate-500 font-semibold mt-0.5">Find detailed topic lists, negative markings, questions distribution, and cutoffs</p>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-emerald-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all" />
-                        </a>
-
-                        <a 
-                          href={`https://www.google.com/search?q=${encodeURIComponent(selectedExamForModal.name + " previous year question papers pdf")}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center justify-between p-4 bg-purple-50/50 hover:bg-purple-50 border border-purple-100 rounded-2xl group transition-all duration-200"
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className="p-2 bg-purple-100 text-purple-600 rounded-xl group-hover:scale-110 transition-transform">
-                              <BookOpen className="w-4 h-4" />
-                            </div>
-                            <div className="text-left">
-                              <h5 className="text-sm font-black text-slate-800 group-hover:text-purple-700 transition-colors">Previous Year Question Papers (PYQs)</h5>
-                              <p className="text-[11px] text-slate-500 font-semibold mt-0.5">Download real mock papers, keys, solved solutions, and practice archives</p>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-purple-400 group-hover:text-purple-600 group-hover:translate-x-1 transition-all" />
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                )}
 
               </div>
             </div>
@@ -4402,13 +4138,21 @@ export default function ExamsDirectory({ initialTab = 'exams', onNavigateToSpec,
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Course Pathways details modal */}
-      {selectedDegreeForModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center p-4 md:p-6 animate-fade-in">
-          <div className="bg-white rounded-[2rem] w-full max-w-2xl overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[85vh]">
+      {selectedDegreeForModal && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 md:p-6 overflow-y-auto animate-fade-in"
+          style={{ background: 'rgba(0, 0, 0, 0.4)', backdropFilter: 'none' }}
+          onClick={() => setSelectedDegreeForModal(null)}
+        >
+          <div
+            className="bg-white rounded-[2rem] w-full max-w-2xl overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[85vh] relative"
+            onClick={(e) => e.stopPropagation()}
+          >
             {/* Header */}
             <div className="p-6 md:p-8 border-b border-slate-100 flex items-start justify-between bg-slate-50/50">
               <div className="space-y-1.5 pr-4">
@@ -4541,7 +4285,8 @@ export default function ExamsDirectory({ initialTab = 'exams', onNavigateToSpec,
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

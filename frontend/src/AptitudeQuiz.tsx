@@ -156,40 +156,41 @@ export default function AptitudeQuiz() {
   const allAnswered = Object.keys(selectedScores).length === APTITUDE_QUESTIONS.length;
 
   return (
-    <div id="quiz-page" className="space-y-8 animate-fade-in">
+    <div id="quiz-page" className="space-y-8 animate-fade-in font-sans">
       {/* Intro Header */}
-      <div className="bg-gradient-to-r from-teal-700 to-emerald-900 rounded-3xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 p-4 opacity-10">
-          <Award className="w-64 h-64 -mr-16 -mt-16" />
+      <div className="bg-gradient-to-br from-slate-900 via-teal-950 to-emerald-950 rounded-3xl p-6 sm:p-10 text-white shadow-2xl shadow-teal-950/30 relative overflow-hidden border border-teal-800/50 group">
+        <div className="absolute top-0 right-0 p-4 opacity-15 pointer-events-none group-hover:scale-105 transition-transform duration-700">
+          <Award className="w-72 h-72 -mr-16 -mt-16 text-emerald-400/30" />
         </div>
-        <div className="relative z-10 max-w-2xl">
-          <span className="bg-emerald-500/30 text-emerald-100 text-xs font-bold px-3 py-1.5 rounded-full uppercase tracking-wider">
+        <div className="relative z-10 max-w-2xl space-y-3">
+          <div className="inline-flex items-center gap-2 bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
+            <Sparkles className="w-3.5 h-3.5 text-emerald-300 animate-pulse" />
             Interactive AI Dossier
-          </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold mt-3 tracking-tight font-sans">
-            Post-10th Aptitude Assessment
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight font-sans text-white drop-shadow-xs">
+            AI-Based Personalized Career Guidance Assessment
           </h1>
-          <p className="mt-4 text-sm sm:text-base text-emerald-100 leading-relaxed font-sans">
+          <p className="text-sm sm:text-base text-teal-100/90 leading-relaxed font-sans">
             Answer 5 reflective scenario questions below. Our intelligent assessment algorithm maps your logical, biological, mechanical, or coordination traits to recommend the perfect match stream.
           </p>
         </div>
       </div>
 
       {!evaluation ? (
-        <div className="max-w-3xl mx-auto bg-white border border-slate-100 shadow-sm rounded-3xl p-6 sm:p-10 space-y-8">
+        <div className="max-w-3xl mx-auto bg-white/90 backdrop-blur-md border border-slate-200/80 shadow-xl shadow-slate-200/50 rounded-3xl p-6 sm:p-10 space-y-8 relative overflow-hidden">
           {/* Progress Indication */}
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <div className="flex justify-between items-center text-xs">
-              <span className="font-bold text-slate-400 uppercase tracking-wider">
+              <span className="font-extrabold text-slate-400 uppercase tracking-wider">
                 Assessment Progress
               </span>
-              <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+              <span className="font-extrabold text-emerald-700 bg-emerald-100/80 border border-emerald-200 px-3 py-1 rounded-full">
                 Question {currentIdx + 1} of {APTITUDE_QUESTIONS.length}
               </span>
             </div>
-            <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/60">
               <div
-                className="h-full bg-emerald-600 rounded-full transition-all duration-300"
+                className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-500 shadow-xs"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -197,10 +198,10 @@ export default function AptitudeQuiz() {
 
           {/* Active Question Box */}
           <div className="space-y-5">
-            <span className="bg-slate-100 text-slate-600 text-xs font-semibold px-2 py-1 rounded">
-              Scenario Section: <span className="capitalize">{currentQuestion.category} Logic</span>
-            </span>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-800 font-sans tracking-tight leading-relaxed">
+            <div className="inline-block bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold px-3 py-1 rounded-lg">
+              Scenario Section: <span className="capitalize text-emerald-700">{currentQuestion.category} Logic</span>
+            </div>
+            <h2 className="text-lg sm:text-xl font-black text-slate-900 font-sans tracking-tight leading-relaxed">
               {currentQuestion.question}
             </h2>
 
@@ -213,18 +214,18 @@ export default function AptitudeQuiz() {
                     id={`q-${currentIdx}-opt-${oIdx}`}
                     key={oIdx}
                     onClick={() => handleSelectOption(currentIdx, option.text, option.scoreWeight)}
-                    className={`w-full text-left p-4 rounded-xl border transition-all text-xs sm:text-sm font-medium flex items-center gap-3 cursor-pointer ${
+                    className={`w-full text-left p-4 sm:p-5 rounded-2xl border transition-all text-xs sm:text-sm font-semibold flex items-center gap-3.5 cursor-pointer ${
                       isSelected
-                        ? 'border-emerald-500 bg-emerald-50/50 text-emerald-950 font-semibold'
-                        : 'border-slate-200 hover:bg-slate-50 text-slate-700 hover:border-slate-300'
+                        ? 'border-emerald-500 bg-emerald-50/90 text-emerald-950 shadow-md shadow-emerald-500/10 scale-[1.01]'
+                        : 'border-slate-200/80 hover:bg-slate-50/80 text-slate-700 hover:border-slate-300'
                     }`}
                   >
                     <div className={`w-5 h-5 rounded-full border shrink-0 flex items-center justify-center transition-all ${
-                      isSelected ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300 bg-white'
+                      isSelected ? 'border-emerald-600 bg-emerald-600 shadow-xs' : 'border-slate-300 bg-white'
                     }`}>
                       {isSelected && <Check className="w-3 h-3 text-white stroke-[3px]" />}
                     </div>
-                    <span>{option.text}</span>
+                    <span className="leading-normal">{option.text}</span>
                   </button>
                 );
               })}
@@ -233,18 +234,18 @@ export default function AptitudeQuiz() {
 
           {/* Error Prompt */}
           {errorText && (
-            <div className="flex gap-2 bg-red-50 text-red-700 p-4 rounded-xl text-xs sm:text-sm items-center">
+            <div className="flex gap-2 bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-xs sm:text-sm items-center font-medium">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorText}</span>
             </div>
           )}
 
           {/* Buttons Controls */}
-          <div className="flex justify-between items-center pt-4 border-t border-slate-100">
+          <div className="flex justify-between items-center pt-4 border-t border-slate-200/80">
             <button
               onClick={handlePrevious}
               disabled={currentIdx === 0}
-              className="text-xs sm:text-sm font-semibold text-slate-500 bg-slate-50 hover:bg-slate-100 px-4 py-2.5 rounded-xl disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="text-xs sm:text-sm font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 px-5 py-2.5 rounded-xl disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
             >
               Previous
             </button>
@@ -253,7 +254,7 @@ export default function AptitudeQuiz() {
               <button
                 onClick={handleNext}
                 disabled={!selectedScores[currentIdx]}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm px-6 py-2.5 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-all"
+                className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs sm:text-sm px-6 py-2.5 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-all shadow-md shadow-emerald-600/20 hover:scale-105 active:scale-95"
               >
                 Next Question
               </button>
@@ -262,7 +263,7 @@ export default function AptitudeQuiz() {
                 id="btn-evaluate-quiz"
                 onClick={handleSubmitQuiz}
                 disabled={!allAnswered || isEvaluating}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm px-6 py-2.5 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-all flex items-center gap-2 shadow-md shadow-emerald-100"
+                className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs sm:text-sm px-6 py-2.5 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-all flex items-center gap-2 shadow-lg shadow-emerald-600/25 hover:scale-105 active:scale-95"
               >
                 {isEvaluating ? (
                   <>
@@ -280,19 +281,19 @@ export default function AptitudeQuiz() {
       ) : (
         /* Quiz Results Display Panel */
         <div className="max-w-3xl mx-auto space-y-8 animate-slide-up">
-          <div className="bg-white border border-slate-100 shadow-xl rounded-3xl p-6 sm:p-10 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
+          <div className="bg-white/90 backdrop-blur-md border border-slate-200/80 shadow-2xl rounded-3xl p-6 sm:p-10 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 pb-5">
               <div>
-                <span className="bg-emerald-50 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                <span className="bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
                   AI Recommended Pathway
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2 tracking-tight">
+                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mt-2 tracking-tight">
                   {evaluation.recommendedStream}
                 </h2>
               </div>
               <button
                 onClick={handleRestartQuiz}
-                className="flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 border border-slate-200 px-4 py-2 rounded-xl cursor-pointer"
+                className="flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 px-4 py-2 rounded-xl cursor-pointer transition-all"
               >
                 <RefreshCw className="w-3.5 h-3.5" /> Restart Quiz
               </button>
@@ -300,17 +301,17 @@ export default function AptitudeQuiz() {
 
             {/* Why This Fits */}
             <div className="space-y-2">
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+              <h3 className="text-xs font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
                 🎯 Why This Matches Your Aptitude
               </h3>
-              <p className="text-slate-800 text-sm sm:text-base leading-relaxed bg-emerald-50/40 p-5 rounded-2xl border border-emerald-50">
+              <p className="text-slate-800 text-sm sm:text-base leading-relaxed bg-gradient-to-r from-emerald-50/80 to-teal-50/50 p-5 rounded-2xl border border-emerald-200/80 font-medium">
                 {evaluation.whyThisFits}
               </p>
             </div>
 
             {/* Detailed Analysis Output */}
             <div className="space-y-2">
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+              <h3 className="text-xs font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
                 📊 Detailed Academic Analysis
               </h3>
               <p className="text-slate-600 text-sm sm:text-base leading-relaxed font-sans">
@@ -320,14 +321,14 @@ export default function AptitudeQuiz() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
               {/* Recommended Jobs / Careers */}
-              <div className="space-y-3 bg-slate-50/50 p-5 rounded-2xl border border-slate-100">
-                <h4 className="text-xs font-bold text-slate-700 uppercase tracking-widest">
+              <div className="space-y-3 bg-slate-50/80 p-5 rounded-2xl border border-slate-200/80">
+                <h4 className="text-xs font-extrabold text-slate-700 uppercase tracking-widest">
                   💼 Potential High-Growth Job Roles
                 </h4>
-                <div className="space-y-1.5 pt-1">
+                <div className="space-y-2 pt-1">
                   {evaluation.suggestedCareers.map((car, idx) => (
-                    <div key={idx} className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-900">
-                      <div className="w-1.5 h-1.5 bg-emerald-600 rounded-full" />
+                    <div key={idx} className="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
+                      <div className="w-2 h-2 bg-emerald-600 rounded-full shrink-0" />
                       <span>{car}</span>
                     </div>
                   ))}
@@ -335,14 +336,14 @@ export default function AptitudeQuiz() {
               </div>
 
               {/* Steps / Action Plan List */}
-              <div className="space-y-3 bg-slate-50/50 p-5 rounded-2xl border border-slate-100">
-                <h4 className="text-xs font-bold text-slate-700 uppercase tracking-widest">
+              <div className="space-y-3 bg-slate-50/80 p-5 rounded-2xl border border-slate-200/80">
+                <h4 className="text-xs font-extrabold text-slate-700 uppercase tracking-widest">
                   📅 Recommended Action Steps
                 </h4>
                 <ul className="space-y-2 pt-1 text-xs">
                   {evaluation.actionPlan.map((step, idx) => (
-                    <li key={idx} className="flex gap-2 text-slate-600 font-sans leading-relaxed">
-                      <span className="font-bold text-emerald-700 bg-emerald-50 w-5 h-5 rounded-md flex items-center justify-center shrink-0">
+                    <li key={idx} className="flex gap-2 text-slate-700 font-sans leading-relaxed">
+                      <span className="font-extrabold text-emerald-700 bg-emerald-100 border border-emerald-200 w-5 h-5 rounded-md flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
                       <span>{step}</span>
@@ -353,7 +354,7 @@ export default function AptitudeQuiz() {
             </div>
 
             {/* Inspirational Quote Callout */}
-            <div className="pt-6 border-t border-slate-100 text-center">
+            <div className="pt-6 border-t border-slate-200/80 text-center">
               <p className="text-slate-500 italic text-sm font-sans max-w-xl mx-auto mb-6">
                 "{evaluation.motivationalMessage}"
               </p>
@@ -369,7 +370,7 @@ export default function AptitudeQuiz() {
                     });
                     window.dispatchEvent(ev);
                   }}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto shadow-sm"
+                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-6 py-3 rounded-xl font-extrabold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto shadow-md shadow-blue-500/20 hover:scale-105 active:scale-95"
                 >
                   Explore Recommended Streams
                   <ArrowRight className="w-4 h-4" />
@@ -377,7 +378,7 @@ export default function AptitudeQuiz() {
 
                 <button
                   onClick={handleRestartQuiz}
-                  className="bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-800 border border-slate-200 px-4 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
+                  className="bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 px-4 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
                 >
                   <RefreshCw className="w-4 h-4" />
                 </button>

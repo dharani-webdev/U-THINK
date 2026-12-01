@@ -9,6 +9,7 @@ import { EXAMS_DB } from '../data/exams';
 import { useAuth } from '../contexts/AuthContext';
 import { ProfilePictureUpload } from './ProfilePictureUpload';
 import { getProfile, UserProfile } from '../api/userApi';
+import { getNotifications, NotificationItem } from '../api/notificationApi';
 import { useNavigate } from 'react-router-dom';
 
 export default function StudentDashboard() {
@@ -22,6 +23,7 @@ export default function StudentDashboard() {
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [customPhotoURL, setCustomPhotoURL] = useState<string | undefined>(undefined);
   const [aptitudeResult, setAptitudeResult] = useState<any>(null);
+  const [matchedNotifs, setMatchedNotifs] = useState<NotificationItem[]>([]);
 
   const scrollToSection = (id: string) => {
     const element = document.getElementById(id);
@@ -50,8 +52,20 @@ export default function StudentDashboard() {
     }
   };
 
+  const fetchMatchedNotifs = async () => {
+    try {
+      const res = await getNotifications();
+      if (res?.notifications) {
+        setMatchedNotifs(res.notifications.filter(n => n.matchScore >= 60).slice(0, 3));
+      }
+    } catch (err) {
+      console.error('Failed to fetch matched notifs:', err);
+    }
+  };
+
   useEffect(() => {
     fetchProfile();
+    fetchMatchedNotifs();
 
     const storedResult = localStorage.getItem('aptitude_test_result');
     if (storedResult) {
@@ -60,6 +74,7 @@ export default function StudentDashboard() {
 
     const handleProfileUpdate = () => {
       fetchProfile();
+      fetchMatchedNotifs();
       const storedResult = localStorage.getItem('aptitude_test_result');
       if (storedResult) {
         try { setAptitudeResult(JSON.parse(storedResult)); } catch {}
@@ -219,38 +234,70 @@ export default function StudentDashboard() {
             </p>
           </div>
 
-          {/* Aptitude Result Integration */}
-          {aptitudeResult && (
-            <div className="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-3xl p-6 shadow-lg text-white relative overflow-hidden">
-              <div className="absolute top-0 right-0 p-8 opacity-10">
-                <TrendingUp className="w-32 h-32" />
-              </div>
-              <div className="relative z-10 flex flex-col md:flex-row items-center gap-6">
-                <div className="bg-white/20 p-4 rounded-2xl backdrop-blur-md">
-                  <TrendingUp className="w-10 h-10 text-white" />
+          {/* ─── Profile Matched Real-Time Notifications ─── */}
+          <div id="personalized-notifications-section" className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 transition-all duration-300 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
+                  <Bell className="w-5 h-5" />
                 </div>
-                <div className="flex-1 text-center md:text-left">
-                  <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2 py-1 rounded">
-                    Latest Assessment Result
-                  </span>
-                  <h2 className="text-xl font-black mt-2">
-                    Recommended: {aptitudeResult.recommendedStream}
+                <div>
+                  <h2 className="text-base font-black text-slate-900 leading-tight">
+                    Notifications Matched to Your Profile
                   </h2>
-                  <p className="text-xs text-emerald-50/80 mt-1 line-clamp-2">
-                    {aptitudeResult.whyThisFits}
+                  <p className="text-xs text-slate-500">
+                    Filtered for your qualification ({profile?.qualification || profile?.classLevel || 'General'}) &amp; target goals
                   </p>
                 </div>
-                <button
-                  onClick={() => {
-                    window.dispatchEvent(new CustomEvent('navigate-tab-with-search', { detail: { tab: 'quiz' } }));
-                  }}
-                  className="bg-white text-emerald-700 font-black text-sm px-5 py-2.5 rounded-xl shadow-md hover:bg-emerald-50 transition-colors cursor-pointer"
-                >
-                  View Full Analysis
-                </button>
               </div>
+              <button
+                onClick={() => navigate('/notifications')}
+                className="text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 px-3 py-1.5 rounded-xl transition cursor-pointer"
+              >
+                View All →
+              </button>
             </div>
-          )}
+
+            {matchedNotifs.length === 0 ? (
+              <div className="text-center p-6 border border-dashed border-slate-200 rounded-2xl bg-slate-50 text-xs text-slate-500">
+                <Bell className="w-6 h-6 text-slate-300 mx-auto mb-1.5" />
+                <p className="font-bold">No custom notifications matched yet.</p>
+                <p className="text-slate-400 mt-0.5">Complete your profile to unlock custom job and exam recommendations.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {matchedNotifs.map((item) => (
+                  <div
+                    key={item._id}
+                    onClick={() => navigate('/notifications')}
+                    className="p-4 rounded-2xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-blue-200 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-2"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <span className="text-[9px] font-bold uppercase tracking-wider bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
+                          {item.type.replace('_', ' ')}
+                        </span>
+                        <span className="text-[10px] font-black text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
+                          {item.matchScore}% Match
+                        </span>
+                      </div>
+                      <h4 className="text-xs font-bold text-slate-900 line-clamp-2 leading-snug">
+                        {item.title}
+                      </h4>
+                      <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">{item.organization}</p>
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between text-[10px] text-slate-500">
+                      <span>{item.location}</span>
+                      <span className="font-bold text-rose-600">
+                        {item.daysLeft <= 7 ? `Closes in ${item.daysLeft}d` : 'Active'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* Saved Courses & Pathways */}
           <div id="saved-pathways-section" className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 transition-all duration-300">
@@ -377,7 +424,7 @@ export default function StudentDashboard() {
                 Your Custom Career Roadmap
               </h2>
               <p className="text-sm text-indigo-100/80 max-w-md mb-6 font-medium">
-                We've analyzed your aptitude scores and interests to map out your journey from 10th standard to a Master's degree.
+                We've analyzed your academic interests and preferences to map out your journey from 10th standard to a Master's degree.
               </p>
               <div className="flex items-center gap-4">
                 <button
@@ -385,12 +432,6 @@ export default function StudentDashboard() {
                   className="bg-amber-400 hover:bg-amber-500 text-slate-900 font-black text-sm px-5 py-2.5 rounded-xl transition-colors shadow-sm cursor-pointer"
                 >
                   View Roadmap
-                </button>
-                <button
-                  onClick={() => { window.dispatchEvent(new CustomEvent('navigate-tab-with-search', { detail: { tab: 'quiz' } })); }}
-                  className="bg-white/10 hover:bg-white/20 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition-colors backdrop-blur-sm cursor-pointer"
-                >
-                  Retake Quiz
                 </button>
               </div>
             </div>
@@ -469,7 +510,7 @@ export default function StudentDashboard() {
             </p>
             <ul className="space-y-3">
               {[
-                { label: 'Career Aptitude Results', desc: 'Persistent across sessions' },
+                { label: 'Career Roadmap Profile', desc: 'Persistent across sessions' },
                 { label: 'Saved Degree Pathways', desc: 'Syncs to your browser storage' },
                 { label: 'Exam Deadlines', desc: 'Tracked in your notification registry' },
               ].map((item, i) => (

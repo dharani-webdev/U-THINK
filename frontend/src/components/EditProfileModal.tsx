@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { UserCircle, Mail, MapPin, School, BookOpen, Target, Calendar, Globe, Languages, ImagePlus, User, Loader2, X, Save } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -23,10 +24,7 @@ import {
   COMPUTING_IT_SPECIALIZATIONS_DATABASE,
   BSC_SPECIALIZATIONS_DATABASE
 } from '../data/moreSpecializations';
-import {
-  DEFENCE_PE_SPECIALIZATIONS_DATABASE,
-  EDUCATION_TEACHING_SPECIALIZATIONS_DATABASE
-} from '../data/newSpecializations';
+import { DEFENCE_PE_SPECIALIZATIONS_DATABASE, EDUCATION_TEACHING_SPECIALIZATIONS_DATABASE } from '../data/newSpecializations';
 import { ProfilePictureUpload } from './ProfilePictureUpload';
 
 interface EditProfileModalProps {
@@ -66,7 +64,7 @@ const STREAM_GROUPS = [
     options: ['Electrician', 'Fitter', 'Welder', 'Diesel Mechanic', 'Machinist', 'Electronic Mechanic', 'Instrument Mechanic', 'Turner', 'Refrigeration & AC', 'COPA (Computer Operator & Programming Assistant)', 'Draftsman Civil', 'Plumber', 'Surveyor', 'Solar Technician', 'Radio & TV Mechanic', 'Marine Mechanic', 'Fire Technology & Safety', 'Food Production (Cookery)', 'Paint Technology']
   }
 ];
-const CLASS_LEVELS = ['Class 10th (Appearing)', 'Class 10th (Passed)', 'Class 11th', 'Class 12th (Appearing)', 'Class 12th (Passed)', 'Diploma 1st Year', 'Diploma 2nd Year', 'Diploma 3rd Year', 'Undergraduate', 'PG', 'MS', 'PHD'];
+const CLASS_LEVELS = ['Class 10th (Appearing)', 'Class 10th (Passed)', 'Class 11th', 'Class 12th (Appearing)', 'Class 12th (Passed)', 'Diploma 1st Year', 'Diploma 2nd Year', 'Diploma 3rd Year', 'Undergraduate', 'Graduate', 'PG', 'MS', 'PHD'];
 const DEGREES = ['Architecture', 'Vocational courses', 'Defence and Physical Education', 'Pharmacy', 'Veterinary', 'Education', 'Computing', 'Religious and language studies', 'Dental', 'Engineering/ BE/ B Tech', 'Medical', 'BSc', 'Aviation', 'Management', 'Commerce', 'Law', 'Arts', 'Paramedical', 'Hotel Management', 'Mass Communication', 'Animation', 'Design'];
 const SPECIALIZATIONS_MAP: Record<string, string[]> = {
   'Architecture': ARCHITECTURE_SPECIALIZATIONS_DATABASE.map(s => s.name),
@@ -214,9 +212,16 @@ export function EditProfileModal({ isOpen, onClose, onSaved }: EditProfileModalP
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 overflow-y-auto"
+      style={{ background: 'rgba(0, 0, 0, 0.4)', backdropFilter: 'none' }}
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col relative animate-fade-in"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="bg-blue-600 p-6 flex flex-col items-center relative text-center">
           <button onClick={onClose} className="absolute top-4 right-4 text-blue-100 hover:text-white transition-colors p-1 rounded-full hover:bg-blue-700 cursor-pointer">
@@ -487,6 +492,7 @@ export function EditProfileModal({ isOpen, onClose, onSaved }: EditProfileModalP
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

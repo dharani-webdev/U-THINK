@@ -16,29 +16,43 @@ export const ai = new GoogleGenAI({
   },
 });
 
-/** Retry helper for 503 overload errors */
+/** Retry helper for 503 overload & model fallback errors */
 export async function generateWithRetry(
   model: any,
   config: any,
-  maxRetries = 5
+  maxRetries = 3
 ): Promise<any> {
-  for (let i = 0; i < maxRetries; i++) {
-    try {
-      return await model.generateContent(config);
-    } catch (error: any) {
-      const is503 =
-        error?.code === 503 ||
-        error?.status === 503 ||
-        error?.message?.includes('503');
-      if (is503 && i < maxRetries - 1) {
-        const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
-        console.warn(
-          `Retrying AI call (503), attempt ${i + 1}/${maxRetries}. Delay: ${Math.round(delay)}ms`
-        );
-        await new Promise((r) => setTimeout(r, delay));
-        continue;
+  const modelsToTry = [
+    config.model || 'gemini-2.0-flash',
+    'gemini-2.0-flash',
+    'gemini-2.0-flash-lite',
+  ];
+
+  let lastError: any = null;
+
+  for (const modelName of Array.from(new Set(modelsToTry))) {
+    for (let i = 0; i < maxRetries; i++) {
+      try {
+        return await model.generateContent({
+          ...config,
+          model: modelName,
+        });
+      } catch (error: any) {
+        lastError = error;
+        const is503 =
+          error?.code === 503 ||
+          error?.status === 503 ||
+          error?.message?.includes('503');
+        if (is503 && i < maxRetries - 1) {
+          const delay = Math.pow(2, i) * 800 + Math.random() * 500;
+          await new Promise((r) => setTimeout(r, delay));
+          continue;
+        }
+        // If 404 or model not found error, break retry loop and try next model
+        break;
       }
-      throw error;
     }
   }
+
+  throw lastError || new Error('All Gemini AI model attempts failed.');
 }

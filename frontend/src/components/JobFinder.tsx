@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { JOBS_DATA } from '../data';
 import { JobProfile, StreamType } from '../types';
-import { Briefcase, IndianRupee, TrendingUp, ShieldCheck, Plus, Terminal, Filter, GraduationCap, Search, Loader2, Globe, MapPin, ChevronLeft, ChevronRight, Flame } from 'lucide-react';
+import { Briefcase, IndianRupee, TrendingUp, ShieldCheck, Plus, Terminal, Filter, GraduationCap, Search, Loader2, Globe, MapPin, ChevronLeft, ChevronRight, Flame, RefreshCw, Clock, Sparkles } from 'lucide-react';
 import LiveJobCard from './LiveJobCard';
 
 // ─── Pre-loaded trending jobs (shown before user searches) ────────────────────
@@ -754,9 +754,102 @@ const PRELOADED_JOBS = [
     job_salary_currency: 'INR',
     job_description: 'Research, write, and produce news segments for NDTV\'s primetime shows. Coordinate with field reporters, edit video packages, manage rundowns, and ensure factually accurate, high-impact storytelling for India\'s leading news network.',
     job_apply_link: 'https://www.ndtv.com/careers',
-    job_posted_at_datetime_utc: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
   },
 ];
+
+// ─── Fresh Job Templates for Hourly Injection ──────────────────────────────────
+const FRESH_JOB_TEMPLATES = [
+  {
+    title: 'Junior Artificial Intelligence Developer',
+    employer: 'TCS Innovation Labs',
+    city: 'Hyderabad',
+    country: 'India',
+    minSalary: 700000,
+    maxSalary: 1400000,
+    desc: 'Work on cutting-edge Generative AI models and computer vision pipelines for healthcare and smart city projects. Freshers with Python and PyTorch proficiency are encouraged to apply.',
+    type: 'FULLTIME',
+    applyLink: 'https://www.tcs.com/careers'
+  },
+  {
+    title: 'Polytechnic Mechanical Trainee / Apprentice',
+    employer: 'L&T Heavy Engineering',
+    city: 'Vadodara',
+    country: 'India',
+    minSalary: 280000,
+    maxSalary: 450000,
+    desc: 'Immediate hiring for Polytechnic Diploma (Mechanical) graduates. Supervise CNC machining, quality inspection, and turbine assembly lines at our advanced manufacturing facility.',
+    type: 'FULLTIME',
+    applyLink: 'https://www.larsentoubro.com/careers'
+  },
+  {
+    title: 'Paramedical Dialysis Technician',
+    employer: 'Max Healthcare',
+    city: 'New Delhi',
+    country: 'India',
+    minSalary: 320000,
+    maxSalary: 550000,
+    desc: 'Max Healthcare is recruiting certified Paramedical Dialysis Technicians. Operate hemodialysis equipment, monitor patient vital parameters, and assist senior nephrologists in renal care units.',
+    type: 'FULLTIME',
+    applyLink: 'https://www.maxhealthcare.in/careers'
+  },
+  {
+    title: 'ITI Electrician & Solar Panel Installer',
+    employer: 'Tata Power Solar',
+    city: 'Ahmedabad',
+    country: 'India',
+    minSalary: 250000,
+    maxSalary: 420000,
+    desc: 'Tata Power Solar requires ITI Certified Electricians for commercial solar grid installation, inverter wiring, and panel maintenance across project sites.',
+    type: 'FULLTIME',
+    applyLink: 'https://www.tatapowersolar.com/careers'
+  },
+  {
+    title: 'Junior Cyber Security Analyst (SOC Level 1)',
+    employer: 'Quick Heal Technologies',
+    city: 'Pune',
+    country: 'India',
+    minSalary: 500000,
+    maxSalary: 900000,
+    desc: 'Monitor Security Operations Centre (SOC) alerts 24x7, analyze malware samples, and perform incident triage. Certifications like CEH or Security+ preferred.',
+    type: 'FULLTIME',
+    applyLink: 'https://www.quickheal.co.in/careers'
+  },
+  {
+    title: 'Digital Marketing & Social Media Executive',
+    employer: 'boAt Lifestyle',
+    city: 'Gurugram',
+    country: 'India',
+    minSalary: 400000,
+    maxSalary: 750000,
+    desc: 'Drive influencer campaigns, create viral reels, and manage performance ads on Meta & Google for boAt lifestyle products.',
+    type: 'FULLTIME',
+    applyLink: 'https://www.boat-lifestyle.com/careers'
+  },
+  {
+    title: 'Diploma Civil Quality Inspector',
+    employer: 'Shapoorji Pallonji Construction',
+    city: 'Bengaluru',
+    country: 'India',
+    minSalary: 300000,
+    maxSalary: 500000,
+    desc: 'Inspect concrete testing, steel reinforcement, and structural waterproofing for high-rise residential towers. Diploma in Civil Engineering required.',
+    type: 'FULLTIME',
+    applyLink: 'https://www.shapoorjipallonji.com/careers'
+  },
+  {
+    title: 'Medical Laboratory Technician (DMLT)',
+    employer: 'Dr. Lal PathLabs',
+    city: 'Kolkata',
+    country: 'India',
+    minSalary: 240000,
+    maxSalary: 400000,
+    desc: 'Perform blood sample processing, hematology tests, and automated immunoassay machine operations. DMLT / B.Sc MLT qualification required.',
+    type: 'FULLTIME',
+    applyLink: 'https://www.lalpathlabs.com/careers'
+  }
+];
+
+const ONE_HOUR_MS = 60 * 60 * 1000;
 
 export default function JobFinder({ initialRole }: { initialRole?: string | null }) {
   // UI State
@@ -775,17 +868,111 @@ export default function JobFinder({ initialRole }: { initialRole?: string | null
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
 
+  // Dynamic jobs pool with hourly shuffling & fresh injection
+  const [jobsPool, setJobsPool] = useState<any[]>(() => {
+    const savedPool = localStorage.getItem('jobs_current_pool');
+    if (savedPool) {
+      try { return JSON.parse(savedPool); } catch (e) {}
+    }
+    return PRELOADED_JOBS;
+  });
+
+  const [secondsToNextShuffle, setSecondsToNextShuffle] = useState<number>(() => {
+    const lastShuffle = localStorage.getItem('jobs_last_shuffle_timestamp');
+    if (lastShuffle) {
+      const elapsed = Date.now() - parseInt(lastShuffle, 10);
+      const remaining = Math.max(0, Math.floor((ONE_HOUR_MS - elapsed) / 1000));
+      return remaining;
+    }
+    return 3600;
+  });
+
+  const [lastShuffledTimeStr, setLastShuffledTimeStr] = useState<string>(() => {
+    const lastShuffle = localStorage.getItem('jobs_last_shuffle_timestamp');
+    if (lastShuffle) {
+      return new Date(parseInt(lastShuffle, 10)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    return 'Just now';
+  });
+
+  // Function to perform the hourly shuffle and inject fresh jobs
+  const executeHourlyShuffle = () => {
+    // Pick 3 random fresh job templates
+    const shuffledTemplates = [...FRESH_JOB_TEMPLATES].sort(() => Math.random() - 0.5);
+    const freshInjections = shuffledTemplates.slice(0, 3).map((tmpl, idx) => ({
+      job_id: `fresh-${Date.now()}-${idx}`,
+      job_title: tmpl.title,
+      employer_name: tmpl.employer,
+      employer_logo: null,
+      job_employment_type: tmpl.type,
+      job_city: tmpl.city,
+      job_country: tmpl.country,
+      job_min_salary: tmpl.minSalary,
+      job_max_salary: tmpl.maxSalary,
+      job_salary_currency: 'INR',
+      job_description: tmpl.desc,
+      job_apply_link: tmpl.applyLink,
+      job_posted_at_datetime_utc: new Date(Date.now() - idx * 5 * 60 * 1000).toISOString(),
+      is_fresh: true
+    }));
+
+    setJobsPool((prevPool) => {
+      const currentArr = prevPool.length > 0 ? prevPool : PRELOADED_JOBS;
+      // Fisher-Yates shuffle
+      const copy = [...currentArr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      const newPool = [...freshInjections, ...copy];
+      localStorage.setItem('jobs_current_pool', JSON.stringify(newPool));
+      return newPool;
+    });
+
+    const now = Date.now();
+    localStorage.setItem('jobs_last_shuffle_timestamp', now.toString());
+    setLastShuffledTimeStr(new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    setSecondsToNextShuffle(3600);
+    setPreloadedPage(1);
+  };
+
+  // Timer effect for countdown & automatic hourly trigger
+  useEffect(() => {
+    const lastShuffle = localStorage.getItem('jobs_last_shuffle_timestamp');
+    if (!lastShuffle || Date.now() - parseInt(lastShuffle, 10) >= ONE_HOUR_MS) {
+      executeHourlyShuffle();
+    }
+
+    const interval = setInterval(() => {
+      setSecondsToNextShuffle((prevSecs) => {
+        if (prevSecs <= 1) {
+          executeHourlyShuffle();
+          return 3600;
+        }
+        return prevSecs - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const formatCountdown = (totalSeconds: number) => {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    return `${mins}m ${secs < 10 ? '0' : ''}${secs}s`;
+  };
+
   // Pagination State (Live Jobs — server-side)
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
-  const JOBS_PER_PAGE = 10; // JSearch returns ~10 per page by default
+  const JOBS_PER_PAGE = 10;
   const totalPages = totalCount > 0 ? Math.ceil(totalCount / JOBS_PER_PAGE) : 0;
 
-  // Pagination State (Pre-loaded trending jobs — client-side)
+  // Pagination State (Pre-loaded / Shuffled trending jobs — client-side)
   const PRELOADED_PER_PAGE = 10;
   const [preloadedPage, setPreloadedPage] = useState(1);
-  const preloadedTotalPages = Math.ceil(PRELOADED_JOBS.length / PRELOADED_PER_PAGE);
-  const paginatedPreloaded = PRELOADED_JOBS.slice(
+  const preloadedTotalPages = Math.ceil(jobsPool.length / PRELOADED_PER_PAGE);
+  const paginatedPreloaded = jobsPool.slice(
     (preloadedPage - 1) * PRELOADED_PER_PAGE,
     preloadedPage * PRELOADED_PER_PAGE
   );
@@ -837,258 +1024,18 @@ export default function JobFinder({ initialRole }: { initialRole?: string | null
             Labor Market Intelligence
           </span>
           <h1 className="text-3xl sm:text-4xl font-extrabold mt-3 tracking-tight font-sans">
-            Post-10th & Graduate Job Explorer
+            AI-Based Personalized Career Guidance &amp; Job Explorer
           </h1>
           <p className="mt-4 text-sm sm:text-base text-indigo-100 leading-relaxed font-sans max-w-2xl">
-            Understand your income prospects! Explore fundamental career pathways or search the real-time job market to see active hirings.
+            Understand your income prospects! Search the real-time job market to see active hirings and trending career opportunities.
           </p>
         </div>
       </div>
 
-      {/* View Mode Toggle */}
-      <div className="flex justify-center">
-        <div className="bg-slate-100 p-1.5 rounded-2xl inline-flex shadow-inner">
-          <button
-            onClick={() => setViewMode('explorer')}
-            className={`px-6 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all ${
-              viewMode === 'explorer' 
-                ? 'bg-white text-indigo-700 shadow-sm border border-slate-200/60' 
-                : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            Career Pathways
-          </button>
-          <button
-            onClick={() => setViewMode('live')}
-            className={`px-6 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all ${
-              viewMode === 'live' 
-                ? 'bg-indigo-600 text-white shadow-sm' 
-                : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            <Globe className="w-4 h-4" />
-            Live Market Jobs
-            <span className="relative flex h-2.5 w-2.5 -mt-3 -ml-1">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {viewMode === 'explorer' ? (
-        <>
-          {/* Filter Tabs */}
-          <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 flex flex-wrap gap-3 items-center justify-between">
-            <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => setActiveStreamId('all')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                  activeStreamId === 'all'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                All Fields
-              </button>
-              <button
-                onClick={() => setActiveStreamId('12th_intermediate')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                  activeStreamId === '12th_intermediate'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                12th / Intermediate
-              </button>
-              <button
-                onClick={() => setActiveStreamId('diploma')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                  activeStreamId === 'diploma'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                Diploma Tech
-              </button>
-              <button
-                onClick={() => setActiveStreamId('paramedical')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                  activeStreamId === 'paramedical'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                Paramedical
-              </button>
-              <button
-                onClick={() => setActiveStreamId('iti')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                  activeStreamId === 'iti'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                ITI Trades
-              </button>
-              <button
-                onClick={() => setActiveStreamId('vocational')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                  activeStreamId === 'vocational'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                Vocational
-              </button>
-            </div>
-
-            {/* Growth Potential Dropdown */}
-            <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-slate-400" />
-              <select
-                id="filter-job-growth"
-                value={activeGrowth}
-                onChange={(e) => setActiveGrowth(e.target.value)}
-                className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-              >
-                <option value="all">Any Market Demand</option>
-                <option value="High">🔥 High Potential Only</option>
-                <option value="Medium">Medium Potential</option>
-                <option value="Steady">Steady Careers</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Grid of job modules */}
-          {filteredJobs.length > 0 ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {filteredJobs.map((job) => (
-                <div
-                  id={`job-card-${job.id}`}
-                  key={job.id}
-                  className="bg-white border border-slate-100 rounded-2xl p-6 hover:shadow-md transition-all flex flex-col justify-between space-y-4 font-sans"
-                >
-                  {/* Upper Content */}
-                  <div className="space-y-3">
-                    <div className="flex flex-wrap gap-2 items-center justify-between">
-                      <button
-                        onClick={() => {
-                          window.dispatchEvent(new CustomEvent('navigate-tab-with-search', {
-                            detail: {
-                              tab: 'streams',
-                              streamPreset: job.stream
-                            }
-                          }));
-                        }}
-                        className="bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 text-[10px] font-extrabold px-2.5 py-1 rounded-md uppercase tracking-wider cursor-pointer transition-colors border border-transparent hover:border-indigo-150"
-                        title={`Explore ${job.stream.split('_').join(' ')} stream details`}
-                      >
-                        🎓 Stream: {job.stream.split('_').join(' ')}
-                      </button>
-
-                      <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider flex items-center gap-1 ${
-                        job.growthPotential === 'High' 
-                          ? 'bg-orange-50 text-orange-700' 
-                          : 'bg-indigo-50 text-indigo-700'
-                      }`}>
-                        <TrendingUp className="w-3.5 h-3.5" />
-                        Demand: {job.growthPotential}
-                      </span>
-                    </div>
-
-                    <div>
-                      <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                        {job.title}
-                      </h3>
-                      <div className="mt-1 text-xs text-slate-500 flex items-center gap-1">
-                        <IndianRupee className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        Average Starter Salary: <strong className="text-slate-800">{job.averageSalary}</strong>
-                      </div>
-                    </div>
-
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-sans">
-                      {job.description}
-                    </p>
-                  </div>
-
-                  {/* Core details */}
-                  <div className="space-y-3 pt-3 border-t border-slate-50">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-                        🛡️ Essential Competencies & Tools
-                      </span>
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {job.keySkills.map((skill, index) => (
-                          <span key={index} className="bg-slate-50 text-slate-700 text-xs px-2.5 py-0.5 rounded border border-slate-100">
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-1">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-                        Difficulty Level / Entry Barrier
-                      </span>
-                      <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${
-                        job.entryBarrier === 'Low'
-                          ? 'bg-green-50 text-green-700'
-                          : job.entryBarrier === 'Medium'
-                          ? 'bg-amber-50 text-amber-700'
-                          : 'bg-rose-50 text-rose-700'
-                      }`}>
-                        {job.entryBarrier} Entry Barrier
-                      </span>
-                    </div>
-
-                    {/* OPTION B: Proceed with live job search */}
-                    <button
-                      onClick={() => {
-                        setSearchQuery(job.title);
-                        setViewMode('live');
-                        // Use setTimeout to ensure state updates before fetch
-                        setTimeout(() => {
-                          const formEvent = { preventDefault: () => {} } as React.FormEvent;
-                          handleSearchLiveJobs(formEvent, 1);
-                        }, 0);
-                      }}
-                      className="w-full mt-4 bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-sm"
-                    >
-                      <Search className="w-3.5 h-3.5" />
-                      View Live Jobs for this Role
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="bg-slate-50 rounded-2xl border border-slate-100 p-12 text-center max-w-xl mx-auto space-y-4">
-              <Briefcase className="w-12 h-12 text-slate-300 mx-auto" />
-              <div>
-                <h3 className="font-semibold text-slate-900">No careers matched your filters</h3>
-                <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                  Try adjusting your query word, or select 'All Pathways'.
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  const ev = new CustomEvent('navigate-tab-with-search', { detail: { tab: 'exams' } });
-                  window.dispatchEvent(ev);
-                }}
-                className="mt-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-5 py-2.5 rounded-xl cursor-pointer shadow-sm transition-all flex items-center justify-center gap-2 mx-auto"
-              >
-                Explore Degree Pathways Instead
-              </button>
-            </div>
-          )}
-        </>
-      ) : (
-        /* Live Jobs Mode */
-        <div className="space-y-6 animate-fade-in">
-          {/* Search Bar */}
-          <form onSubmit={handleSearchLiveJobs} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-4">
+      {/* Live Jobs Search & Discovery */}
+      <div className="space-y-6 animate-fade-in">
+        {/* Search Bar */}
+        <form onSubmit={handleSearchLiveJobs} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-4">
             <div className="flex-1 relative">
               <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
               <input
@@ -1131,24 +1078,34 @@ export default function JobFinder({ initialRole }: { initialRole?: string | null
           {/* Results Area */}
           {!hasSearched ? (
             <div className="space-y-5">
-              {/* Trending header */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="bg-orange-50 border border-orange-200 p-1.5 rounded-lg">
-                    <Flame className="w-4 h-4 text-orange-500" />
+              {/* Trending header with Shuffle & Regenerate button */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                <div className="flex items-center gap-3">
+                  <div className="bg-orange-500/10 border border-orange-200 p-2.5 rounded-xl text-orange-500 shrink-0">
+                    <Flame className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-slate-800">Trending Jobs in India</h3>
-                    <p className="text-xs text-slate-400 font-medium">Curated picks · Updated daily · Search above for live results</p>
+                    <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+                      Trending & Live Market Jobs
+                      <span className="bg-emerald-100 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                        Live Market
+                      </span>
+                    </h3>
+                    <p className="text-xs text-slate-500 font-medium">Curated career openings · Search above for specific roles</p>
                   </div>
                 </div>
-                <span className="bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse inline-block" />
-                  Featured
-                </span>
+
+                <button
+                  onClick={executeHourlyShuffle}
+                  className="bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition-all shadow-md shadow-indigo-500/20 flex items-center gap-2 cursor-pointer whitespace-nowrap hover:scale-105 active:scale-95 shrink-0 self-start sm:self-auto border border-indigo-400/20"
+                  title="Manually shuffle and generate new job listings"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Shuffle & Regenerate Jobs</span>
+                </button>
               </div>
 
-              {/* Pre-loaded jobs grid */}
+              {/* Pre-loaded / Shuffled jobs grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {paginatedPreloaded.map((job) => (
                   <LiveJobCard key={job.job_id} job={job} />
@@ -1189,7 +1146,7 @@ export default function JobFinder({ initialRole }: { initialRole?: string | null
                   </button>
 
                   <span className="text-xs text-slate-400 font-medium w-full text-center pt-1">
-                    Showing {(preloadedPage - 1) * PRELOADED_PER_PAGE + 1}–{Math.min(preloadedPage * PRELOADED_PER_PAGE, PRELOADED_JOBS.length)} of {PRELOADED_JOBS.length} featured jobs
+                    Showing {(preloadedPage - 1) * PRELOADED_PER_PAGE + 1}–{Math.min(preloadedPage * PRELOADED_PER_PAGE, jobsPool.length)} of {jobsPool.length} featured jobs
                   </span>
                 </div>
               )}
@@ -1283,7 +1240,6 @@ export default function JobFinder({ initialRole }: { initialRole?: string | null
             </div>
           )}
         </div>
-      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X, UserPlus, LogIn, Compass } from 'lucide-react';
 
 interface AuthReminderModalProps {
@@ -16,10 +17,16 @@ export const AuthReminderModal: React.FC<AuthReminderModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-300">
-        
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 overflow-y-auto"
+      style={{ background: 'rgba(0, 0, 0, 0.4)', backdropFilter: 'none' }}
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-md max-h-[85vh] overflow-y-auto animate-in fade-in zoom-in duration-300 relative"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="bg-blue-600 p-6 flex flex-col items-center relative text-center">
           <button 
@@ -76,6 +83,7 @@ export const AuthReminderModal: React.FC<AuthReminderModalProps> = ({
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

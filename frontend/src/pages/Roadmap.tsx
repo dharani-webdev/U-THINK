@@ -2,28 +2,38 @@ import React, { useState, useEffect } from 'react';
 import {
   MapPin, Sparkles, BrainCircuit, CheckCircle2, Circle, ArrowRight,
   BookOpen, Award, Briefcase, GraduationCap, RefreshCw, ChevronRight,
-  Loader2, Edit3, Target, Check, AlertCircle, Layers
+  Loader2, Edit3, Target, Check, AlertCircle, Layers, LogIn, UserPlus, Lock,
+  Download, FileText, Printer, FileCode, Bot, Volume2, VolumeX, MessageSquareCode,
+  Compass, HelpCircle, Lightbulb, ShieldCheck
 } from 'lucide-react';
 import {
   getRoadmap, generateRoadmapAssessment, generateRoadmap, editRoadmap,
   RoadmapData, RoadmapStage, AssessmentQuestion
 } from '../api/roadmapApi';
+import { downloadRoadmapPDF } from '../utils/roadmapExport';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function Roadmap() {
   const navigate = useNavigate();
+  const { currentUser } = useAuth();
+  const isLoggedIn = !!currentUser || !!localStorage.getItem('uthink_token');
 
   // ─── Component State ──────────────────────────────────────────────
   const [data, setData] = useState<RoadmapData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Assessment Quiz State (if user wants to take/retake assessment)
+  // Assessment Quiz State (7-question comprehensive assessment)
   const [showAssessment, setShowAssessment] = useState(false);
   const [assessmentQuestions, setAssessmentQuestions] = useState<AssessmentQuestion[]>([]);
   const [assessmentAnswers, setAssessmentAnswers] = useState<Record<string, string>>({});
   const [loadingAssessment, setLoadingAssessment] = useState(false);
   const [generatingRoadmap, setGeneratingRoadmap] = useState(false);
+
+  // AI Guide State (Active guidance after roadmap creation)
+  const [showAIGuideBanner, setShowAIGuideBanner] = useState(true);
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
   // Edit Engine State
   const [isEditing, setIsEditing] = useState(false);
@@ -32,15 +42,28 @@ export default function Roadmap() {
   const [editSpec, setEditSpec] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
 
+  // Download menu state
+  const [showDownloadMenu, setShowDownloadMenu] = useState(false);
+
   // Action checklist completion tracking (stored in local state)
   const [completedActions, setCompletedActions] = useState<Record<string, boolean>>({});
 
   // ─── Fetch Saved Roadmap ─────────────────────────────────────────
   const fetchSavedRoadmap = async () => {
+    if (!isLoggedIn) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
       const autoStart = localStorage.getItem('auto_start_assessment') === 'true';
+      const shouldShowAIGuide = localStorage.getItem('open_ai_guide_after_roadmap') === 'true';
+      if (shouldShowAIGuide) {
+        setShowAIGuideBanner(true);
+        localStorage.removeItem('open_ai_guide_after_roadmap');
+      }
+
       const result = await getRoadmap();
       if (!autoStart && result.exists && result.roadmap && result.roadmap.length > 0) {
         setData(result);
@@ -94,7 +117,12 @@ export default function Roadmap() {
     // Re-fetch on custom event (e.g., when profile or roadmap changes)
     const handleRegen = () => fetchSavedRoadmap();
     window.addEventListener('force_roadmap_regen', handleRegen);
-    return () => window.removeEventListener('force_roadmap_regen', handleRegen);
+    return () => {
+      window.removeEventListener('force_roadmap_regen', handleRegen);
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
   }, []);
 
   // ─── Generate Roadmap via Assessment ─────────────────────────────
@@ -108,14 +136,47 @@ export default function Roadmap() {
       });
       setData(result);
       setShowAssessment(false);
+      setShowAIGuideBanner(true);
       setEditExam(result.selectedExam || result.aiSuggestedExam || '');
       setEditDegree(result.selectedDegree || result.aiSuggestedDegree || '');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
       console.error('Failed to generate roadmap:', err);
       alert('Could not generate roadmap right now. Please try again.');
     } finally {
       setGeneratingRoadmap(false);
     }
+  };
+
+  // ─── AI Voice Guidance ───────────────────────────────────────────
+  const handleSpeakGuidance = () => {
+    if (!('speechSynthesis' in window)) {
+      alert('Speech synthesis is not supported on this browser.');
+      return;
+    }
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+    const currentStage = data?.roadmap?.[0];
+    const textToSpeak = `Hello! I am your U-THINK AI Career Guide. Based on your 7-question assessment, your roadmap is centered on ${data?.selectedDegree || data?.aiSuggestedDegree || 'your target field'} with ${data?.selectedExam || data?.aiSuggestedExam || 'your target entrance exam'}. Your immediate milestone is Stage 1: ${currentStage?.title || 'Foundation Stage'}. ${currentStage?.description || 'Focus on your core syllabus and key milestones.'} You can click the chat advisor button to receive step-by-step guidance anytime!`;
+    const utterance = new SpeechSynthesisUtterance(textToSpeak);
+    utterance.rate = 0.95;
+    utterance.pitch = 1.0;
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  // ─── Trigger AI Counselor with Roadmap Context ────────────────────
+  const handleAskAICounselor = () => {
+    const prompt = `I just generated my U-THINK Career Roadmap for ${data?.selectedDegree || data?.aiSuggestedDegree || 'my target degree'} with target exam ${data?.selectedExam || data?.aiSuggestedExam || 'my target exam'}. My current level is ${data?.classLevel || 'Class 10th/12th'}. Please provide personalized guidance on my Stage 1 action plan and study schedule!`;
+    localStorage.setItem('counselor_initial_prompt', prompt);
+    window.dispatchEvent(new CustomEvent('open-counselor-with-context', {
+      detail: { prompt }
+    }));
   };
 
   // ─── User Edit Engine Submission ──────────────────────────────────
@@ -163,6 +224,48 @@ export default function Roadmap() {
     );
   }
 
+  // ─── Render Sign In Prompt for Unauthenticated Users ────────────────
+  if (!isLoggedIn) {
+    return (
+      <div className="max-w-3xl mx-auto py-12 px-4 space-y-6 font-sans">
+        <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-950 text-white rounded-3xl p-8 sm:p-10 shadow-2xl text-center space-y-6 relative overflow-hidden border border-indigo-500/30">
+          <div className="absolute -right-10 -bottom-10 w-60 h-60 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+          
+          <div className="w-16 h-16 bg-blue-500/20 border border-blue-400/40 rounded-2xl flex items-center justify-center mx-auto backdrop-blur">
+            <BrainCircuit className="w-9 h-9 text-blue-300 animate-pulse" />
+          </div>
+          
+          <div className="space-y-3 max-w-lg mx-auto">
+            <span className="bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[11px] font-extrabold uppercase px-3.5 py-1 rounded-full inline-flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Sign In Required
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
+              Sign In to Generate & Save Your AI Roadmap
+            </h2>
+            <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
+              Please sign in or create a free U-THINK account to take your level-specific assessment, generate your personalized 6-stage career roadmap, and save your progress!
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2 max-w-md mx-auto">
+            <button
+              onClick={() => navigate('/login')}
+              className="w-full sm:w-auto flex-1 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs sm:text-sm px-6 py-3.5 rounded-xl transition shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <LogIn className="w-4 h-4" /> Sign In to Your Account
+            </button>
+            <button
+              onClick={() => navigate('/signup')}
+              className="w-full sm:w-auto flex-1 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-extrabold text-xs sm:text-sm px-6 py-3.5 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer backdrop-blur"
+            >
+              <UserPlus className="w-4 h-4 text-emerald-400" /> Create Free Account
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // ─── Render Assessment Quiz View ──────────────────────────────────
   if (showAssessment) {
     return (
@@ -174,31 +277,49 @@ export default function Roadmap() {
             </div>
             <div>
               <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full inline-block mb-1">
-                ✨ Profile Signals Synced • AI Auto Assessment
+                ✨ Profile Signals Synced • AI 7-Question Assessment
               </span>
               <h1 className="text-xl md:text-2xl font-black">AI Level & Stream Assessment</h1>
             </div>
           </div>
           <p className="text-blue-200 text-xs sm:text-sm">
-            AI has automatically analyzed your profile, level detection, and stream alignment to prepare your level-specific assessment test.
+            AI has analyzed your profile, educational stage, and stream alignment to prepare your 7 comprehensive assessment questions. Answer all 7 to generate and calibrate your personalized career roadmap!
           </p>
         </div>
 
         {loadingAssessment ? (
-          <div className="bg-white rounded-3xl p-12 text-center space-y-3 border border-slate-100">
+          <div className="bg-white rounded-3xl p-12 text-center space-y-3 border border-slate-100 shadow-sm">
             <Loader2 className="w-8 h-8 text-indigo-600 animate-spin mx-auto" />
-            <p className="text-slate-800 font-bold text-sm">Generating your Level-Specific Assessment...</p>
+            <p className="text-slate-800 font-bold text-sm">Generating your 7 Level-Specific Assessment Questions...</p>
+            <p className="text-slate-400 text-xs font-medium">Calibrating questions for your level and stream goals...</p>
           </div>
         ) : (
           <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100 space-y-6">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-black uppercase text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100">
+                  Assessment Progress
+                </span>
+                <span className="text-xs font-bold text-slate-500">
+                  {Object.keys(assessmentAnswers).length} of {assessmentQuestions.length || 7} Answered
+                </span>
+              </div>
+              <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                7 Questions Total
+              </span>
+            </div>
+
             <div className="space-y-6">
               {assessmentQuestions.map((q, idx) => (
-                <div key={q.id || idx} className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-3">
-                  <div className="flex items-start gap-2.5">
-                    <span className="bg-indigo-600 text-white font-black text-xs w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                      {idx + 1}
-                    </span>
-                    <h3 className="font-bold text-slate-900 text-sm">{q.question}</h3>
+                <div key={q.id || idx} className="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-5 space-y-3 transition-all hover:border-indigo-300">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-start gap-2.5 flex-1">
+                      <span className="bg-indigo-600 text-white font-black text-xs w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                        {idx + 1}
+                      </span>
+                      <h3 className="font-bold text-slate-900 text-sm leading-snug">{q.question}</h3>
+                    </div>
+                    <span className="text-[10px] font-bold text-slate-400 font-mono">Q{idx + 1}/7</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pl-8">
                     {q.options.map((opt) => {
@@ -210,7 +331,7 @@ export default function Roadmap() {
                           onClick={() => setAssessmentAnswers(prev => ({ ...prev, [q.id || `q${idx + 1}`]: opt }))}
                           className={`text-left p-3 rounded-xl text-xs font-semibold transition border cursor-pointer ${
                             isSelected
-                              ? 'bg-indigo-600 border-indigo-600 text-white shadow-md'
+                              ? 'bg-indigo-600 border-indigo-600 text-white shadow-md shadow-indigo-500/20'
                               : 'bg-white border-slate-200 text-slate-700 hover:border-indigo-300 hover:bg-slate-100'
                           }`}
                         >
@@ -237,15 +358,15 @@ export default function Roadmap() {
                 type="button"
                 disabled={generatingRoadmap}
                 onClick={handleGenerateRoadmap}
-                className="ml-auto bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs sm:text-sm px-6 py-3 rounded-xl shadow-lg transition flex items-center gap-2 cursor-pointer"
+                className="ml-auto bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs sm:text-sm px-6 py-3 rounded-xl shadow-lg transition flex items-center gap-2 cursor-pointer hover:scale-105 active:scale-95"
               >
                 {generatingRoadmap ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" /> Generating AI Roadmap...
+                    <Loader2 className="w-4 h-4 animate-spin" /> Generating AI Roadmap & Guide...
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-4 h-4 text-amber-300" /> Generate Career Roadmap
+                    <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" /> Generate Career Roadmap (7 Questions)
                   </>
                 )}
               </button>
@@ -263,13 +384,13 @@ export default function Roadmap() {
           <AlertCircle className="w-12 h-12 text-amber-500 mx-auto" />
           <h2 className="text-xl font-black text-slate-900">No Career Roadmap Generated Yet</h2>
           <p className="text-slate-500 text-xs max-w-md mx-auto">
-            Take the quick Level & Stream Assessment to build your personalized 6-stage career roadmap!
+            Take the quick 7-question Level & Stream Assessment to build your personalized 6-stage career roadmap with AI step-by-step guidance!
           </p>
           <button
             onClick={() => { setShowAssessment(true); fetchAssessmentQuiz(); }}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-6 py-3 rounded-xl transition cursor-pointer shadow-md inline-flex items-center gap-2"
+            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-6 py-3 rounded-xl transition cursor-pointer shadow-md inline-flex items-center gap-2 hover:scale-105 active:scale-95"
           >
-            <BrainCircuit className="w-4 h-4" /> Start AI Assessment
+            <BrainCircuit className="w-4 h-4" /> Start 7-Question AI Assessment
           </button>
         </div>
       </div>
@@ -304,20 +425,29 @@ export default function Roadmap() {
               Personalized Career Roadmap
             </h1>
             <p className="text-slate-300 text-xs sm:text-sm max-w-2xl">
-              Chronological 6-stage strategic guide built from your current level, stream alignment, and AI assessment.
+              Chronological 6-stage strategic guide built from your current level, stream alignment, and 7-question assessment.
             </p>
           </div>
 
           <div className="flex flex-wrap md:flex-col gap-2 shrink-0">
+            {/* Direct Download Roadmap as PDF Button */}
+            <button
+              onClick={() => downloadRoadmapPDF(data, currentUser?.name)}
+              className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-5 py-2.5 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-lg w-full justify-center active:scale-95"
+              title="Download your complete roadmap in PDF format"
+            >
+              <Download className="w-4 h-4" /> Download Roadmap (PDF)
+            </button>
+
             <button
               onClick={() => { setShowAssessment(true); fetchAssessmentQuiz(); }}
-              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition flex items-center gap-2 cursor-pointer backdrop-blur"
+              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition flex items-center gap-2 cursor-pointer backdrop-blur justify-center"
             >
               <BrainCircuit className="w-4 h-4 text-emerald-400" /> Retake AI Assessment
             </button>
             <button
               onClick={() => setIsEditing(!isEditing)}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-lg"
+              className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-lg justify-center"
             >
               <Edit3 className="w-4 h-4" /> {isEditing ? 'Cancel Editing' : 'Edit Target Degree/Exam'}
             </button>

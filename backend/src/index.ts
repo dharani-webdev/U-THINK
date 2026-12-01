@@ -16,6 +16,8 @@ import jobRoutes from './routes/jobRoutes.js';
 import collegeRoutes from './routes/collegeRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
 import roadmapRoutes from './routes/roadmapRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import { syncVerifiedNotifications } from './services/notificationService.js';
 
 // Middleware
 import { errorHandler } from './middleware/errorHandler.js';
@@ -67,6 +69,7 @@ app.use('/api/jobs', jobRoutes);
 app.use('/api/colleges', collegeRoutes);
 app.use('/api/profile', profileRoutes);  // Student profile CRUD
 app.use('/api/roadmap', roadmapRoutes);  // AI Career Roadmap generation
+app.use('/api/notifications', notificationRoutes); // Real-time Job & Exam notifications
 
 // ─── Global Error Handler ─────────────────────────────────────────
 app.use(errorHandler);
@@ -74,6 +77,7 @@ app.use(errorHandler);
 // ─── Start Server ─────────────────────────────────────────────────
 connectDB()
   .then(() => {
+    syncVerifiedNotifications().catch(console.error);
     app.listen(PORT, () => {
       console.log(`\n🚀 U-THINK Backend running on http://localhost:${PORT}`);
       console.log(`   Health Check: http://localhost:${PORT}/api/health\n`);

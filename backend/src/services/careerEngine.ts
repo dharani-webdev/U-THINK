@@ -249,22 +249,30 @@ export async function generateLevelSpecificAssessment(user: Partial<IUser>): Pro
   const timestamp = Date.now();
 
   const themes = [
-    'analytical problem-solving style and domain preference',
-    'practical application vs theoretical depth and team collaboration',
+    'analytical problem-solving style, numerical aptitude, and domain preference',
+    'practical application vs theoretical depth and engineering/medical/commerce inclination',
     'industry environment preference and career ambition scale',
-    'technological aptitude and real-world project scenarios',
-    'learning pace, adaptability, and leadership preference'
+    'technological aptitude, creative design, and real-world project scenarios',
+    'learning pace, competitive exam readiness, adaptability, and leadership preference'
   ];
 
   const selectedTheme = themes[Math.floor(Math.random() * themes.length)];
 
   const prompt = `
-You are an expert Indian career counselor at U THINK. Create a brand new, quick, 3-question multiple-choice assessment to evaluate a student's readiness and specific career interests.
+You are an expert Indian career counselor at U THINK. Create a comprehensive, 7-question multiple-choice assessment to evaluate a student's readiness, cognitive strengths, and specific career interests for generating their personalized 6-stage career roadmap.
 
-CRITICAL INSTRUCTIONS FOR VARIETY:
-- Generate completely fresh, unique, dynamic, and non-repetitive questions.
+CRITICAL INSTRUCTIONS:
+- Generate exactly 7 fresh, unique, dynamic, and non-repetitive multiple-choice questions.
 - Focus angle for this test attempt (Attempt Seed: ${randomSeed}_${timestamp}): Focus heavily on ${selectedTheme}.
 - Make questions specific to the student's exact education level (${levelLabel}) and stream (${streamLabel}).
+- Questions must analyze:
+  1. Core academic domain & subject engagement
+  2. Target entrance examination or degree aspiration
+  3. Analytical vs practical vs creative problem solving
+  4. Preferred workplace environment (tech lab, hospital, corporate, field, creative studio)
+  5. Learning style & exam pressure handling
+  6. Practical hands-on projects vs research vs managerial leadership
+  7. Long-term career motivation & industry trajectory
 
 Student Profile:
 - Education Level: ${levelLabel}
@@ -272,8 +280,8 @@ Student Profile:
 - Target Degree/Field: ${branch.degree || 'General'} (${branch.field})
 - Interests: ${(user.interests || []).join(', ') || 'General STEM / Professional'}
 
-Return a JSON array of 3 distinct questions. Each question object MUST have:
-- "id": a unique string (e.g. "q_${timestamp}_1", "q_${timestamp}_2", "q_${timestamp}_3")
+Return a JSON array of 7 distinct questions. Each question object MUST have:
+- "id": a unique string (e.g. "q_${timestamp}_1", "q_${timestamp}_2", ... "q_${timestamp}_7")
 - "question": Clear, engaging question text tailored to ${levelLabel} student
 - "options": An array of 4 realistic multiple-choice string options
 
@@ -289,15 +297,15 @@ Return ONLY valid JSON (no markdown formatting, no code blocks).
     const match = (response.text || '').match(/\[[\s\S]*\]/);
     if (match) {
       const parsed = JSON.parse(match[0]);
-      if (Array.isArray(parsed) && parsed.length === 3) {
-        return parsed;
+      if (Array.isArray(parsed) && parsed.length >= 7) {
+        return parsed.slice(0, 7);
       }
     }
   } catch (err) {
     console.error('Gemini assessment generation failed, using randomized level fallback bank:', err);
   }
 
-  // Dynamic Randomized Fallback Question Bank (level & stream calibrated)
+  // Dynamic Randomized Fallback Question Bank (level & stream calibrated - 7 questions)
   return getDynamicFallbackQuestions(level, stream, branch);
 }
 
@@ -306,45 +314,59 @@ function getDynamicFallbackQuestions(level: EducationLevel, stream: StreamCatego
 
   if (level === 'CLASS_10') {
     pool.push(
-      { id: 'c10_1', question: 'Which subject area do you find most naturally engaging?', options: ['Mathematics & Logic', 'Physics & Chemistry experiments', 'Biology & Life Sciences', 'Social Studies & Commerce'] },
-      { id: 'c10_2', question: 'What is your primary goal for Senior Secondary (11th & 12th)?', options: ['Crack top competitive exams (JEE/NEET)', 'Build strong foundation for Business/Commerce', 'Explore Arts, Humanities & Design', 'Opt for Vocational/Diploma technical skills'] },
-      { id: 'c10_3', question: 'How do you prefer solving academic challenges?', options: ['Step-by-step mathematical calculations', 'Understanding real-world natural phenomena', 'Case studies & financial logic', 'Creative writing & visual design'] },
-      { id: 'c10_4', question: 'Which career environment excites you the most?', options: ['High-tech software & engineering labs', 'Hospitals, research & healthcare', 'Corporate boardrooms & financial markets', 'Media, government service & law'] },
-      { id: 'c10_5', question: 'What type of study approach suits your learning style best?', options: ['Solving numerical problem sets daily', 'Interactive diagrams & conceptual learning', 'Analyzing market trends & news', 'Project-based hands-on practicals'] }
+      { id: 'c10_1', question: 'Which subject area do you find most naturally engaging and rewarding?', options: ['Mathematics, Logic & Algorithms', 'Physics & Chemical experiments', 'Biology, Medicine & Life Sciences', 'Social Studies, Commerce & Business'] },
+      { id: 'c10_2', question: 'What is your primary goal for Senior Secondary (11th & 12th / Intermediate)?', options: ['Crack national competitive exams (JEE / NEET / NDA)', 'Build a solid foundation for Commerce, CA & Management', 'Explore Humanities, Law, Media & Design', 'Pursue Polytechnic Diploma or Vocational skill certifications'] },
+      { id: 'c10_3', question: 'How do you prefer approaching complex challenges?', options: ['Step-by-step mathematical reasoning & calculations', 'Hands-on practical experiments & mechanical models', 'Case studies, market analysis & financial logic', 'Creative writing, visual arts & public debate'] },
+      { id: 'c10_4', question: 'Which work environment excites you the most for your future career?', options: ['High-tech software labs & engineering innovation centers', 'Hospitals, surgical theaters & clinical research centers', 'Corporate boardrooms, financial firms & consulting agencies', 'Government administrative services, media studios & courts'] },
+      { id: 'c10_5', question: 'What type of study approach suits your learning style best?', options: ['Solving numerical problem sets & practicing mock tests daily', 'Visual diagrams, video simulations & conceptual breakdowns', 'Interactive group discussions & real-world market case studies', 'Hands-on project work, prototyping & coding'] },
+      { id: 'c10_6', question: 'When working on a group assignment, which role do you naturally pick?', options: ['The Technical Architect (building the core solution)', 'The Research Lead (digging deep into domain facts)', 'The Strategist (managing budget, timelines & presentation)', 'The Creative Designer (crafting visuals & storytelling)'] },
+      { id: 'c10_7', question: 'What is your biggest motivator for your long-term career?', options: ['Creating cutting-edge technological innovations', 'Healing patients & saving human lives', 'Building high-growth businesses & generating wealth', 'Social impact, civil leadership & public governance'] }
     );
   } else if (level === 'CLASS_11' || level === 'CLASS_12') {
     pool.push(
-      { id: 'c12_1', question: 'What is your central focus for your post-12th education?', options: ['Top National Entrance (JEE / NEET / CUET / CLAT)', 'Direct Skill-based Professional Degree', 'Abroad Studies / International University', 'State Entrance & Regional Top Colleges'] },
-      { id: 'c12_2', question: 'In group projects or lab work, what role do you naturally assume?', options: ['Technical problem solver & coder/builder', 'Lead coordinator & presenter', 'Research analyst & data organizer', 'Creative designer & ideas generator'] },
-      { id: 'c12_3', question: 'Which industry trend interests you the most right now?', options: ['Artificial Intelligence & Automation', 'Biotech, Genetics & Modern Healthcare', 'Fintech, E-commerce & Startups', 'Cyber Security, Defense & Public Policy'] },
-      { id: 'c12_4', question: 'How do you perform under competitive exam conditions?', options: ['Thrive under timed practice tests', 'Prefer steady deep conceptual understanding', 'Excel in application & practical tests', 'Perform best with collaborative study groups'] },
-      { id: 'c12_5', question: 'What is your preferred work-life dynamic after graduation?', options: ['Fast-paced tech & corporate growth', 'Impactful public service / healthcare', 'Entrepreneurship & building a startup', 'Academic research & innovation'] }
+      { id: 'c12_1', question: 'What is your central goal for your post-12th higher education?', options: ['Top National Entrance (JEE Main/Adv, NEET UG, CUET, CLAT)', 'Direct Skill-based Professional Bachelor Degree (B.Tech, B.Des, BCA)', 'International Education / Global Technical Universities', 'State Entrance Tests (KCET, MHT-CET, EAMCET) & Regional Top Colleges'] },
+      { id: 'c12_2', question: 'In advanced coursework or lab assignments, what role do you naturally assume?', options: ['Technical problem solver & quantitative builder', 'Project coordinator, team lead & presenter', 'Research analyst & data organizer', 'Creative visualizer & user-experience designer'] },
+      { id: 'c12_3', question: 'Which industry sector trend interests you the most right now?', options: ['Artificial Intelligence, Robotics & Cloud Computing', 'Biotech, Genetics, Pharmaceuticals & Precision Medicine', 'Fintech, Investment Banking & E-Commerce Startups', 'Cyber Security, Aerospace, Defence & Public Policy'] },
+      { id: 'c12_4', question: 'How do you perform under timed competitive exam conditions?', options: ['Thrive under timed practice test pressure and speed drills', 'Prefer steady deep conceptual learning over fast-paced tests', 'Excel in application-oriented, project & practical evaluations', 'Perform best with collaborative peer study groups'] },
+      { id: 'c12_5', question: 'What is your preferred work-life dynamic after graduation?', options: ['Fast-paced tech & corporate career growth', 'Impactful clinical healthcare / public welfare service', 'Entrepreneurship & founding an innovative startup', 'Academic research, scientific publications & teaching'] },
+      { id: 'c12_6', question: 'How do you approach learning a new complex software or subject tool?', options: ['Reading technical documentation & building from scratch', 'Following structured interactive tutorials & practice tests', 'Reverse engineering existing examples & trial-and-error', 'Collaborating with mentors & discussing strategies'] },
+      { id: 'c12_7', question: 'What is your target timeline for entering the active job market?', options: ['Immediately after a 4-year Bachelor degree (B.Tech/B.Sc/B.Com)', 'After a 5-year integrated clinical/professional degree (MBBS/Law)', 'After pursuing a specialized Master’s degree (MS/M.Tech/MBA)', 'Starting freelance/industry projects during college years'] }
     );
   } else if (level === 'DIPLOMA') {
     pool.push(
-      { id: 'dip_1', question: 'What is your immediate goal upon completing your Diploma?', options: ['Lateral entry B.Tech (ECET / Entrance)', 'Direct industry job in core domain', 'Starting a technical service venture', 'Higher specialized technical certification'] },
-      { id: 'dip_2', question: 'Which aspect of your diploma training did you enjoy most?', options: ['Hands-on workshop / lab practicals', 'CAD / Simulation / Software tools', 'Industrial training / Internship', 'Project implementation & testing'] },
-      { id: 'dip_3', question: 'What kind of work setting do you envision for yourself?', options: ['Core industrial plant / Field engineering', 'Software development / IT firm', 'Design & R&D facility', 'Project management & operations'] },
-      { id: 'dip_4', question: 'How do you rate your interest in advanced theoretical engineering?', options: ['Eager to learn for B.Tech lateral degree', 'Prefer applied practical engineering', 'Interested in management & supervisor roles', 'Focused on specialized certifications'] }
+      { id: 'dip_1', question: 'What is your immediate goal upon completing your Polytechnic Diploma?', options: ['Lateral entry into 2nd year B.Tech / B.E. via DCET / ECET', 'Direct industry placement in core engineering companies', 'Starting a specialized technical contracting venture', 'Pursuing advanced international technical certifications'] },
+      { id: 'dip_2', question: 'Which aspect of your diploma training did you enjoy most?', options: ['Hands-on workshop practicals, machinery & circuitry labs', 'CAD, 3D modeling, PLC & simulation software tools', 'On-site industrial training & factory internship', 'Hardware project implementation, troubleshooting & testing'] },
+      { id: 'dip_3', question: 'What kind of work setting do you envision for yourself?', options: ['Core manufacturing plant / Field automation engineering', 'Software development / IT enterprise firm', 'High-tech R&D testing facility', 'Project management, site supervision & safety operations'] },
+      { id: 'dip_4', question: 'How do you rate your interest in advanced theoretical engineering subjects?', options: ['Eager to master advanced math & theory for B.Tech lateral degree', 'Prefer applied hands-on engineering over theoretical derivation', 'Interested in techno-management & supervisory operations', 'Focused strictly on specialized industry certifications'] },
+      { id: 'dip_5', question: 'Which technical domain excites you for future specialization?', options: ['Electric Vehicles, Power Grids & Renewable Energy', 'Robotics, Mechatronics & CNC Automation', 'Software Programming, Web Apps & Embedded IoT', 'Structural Construction & Project Quality Control'] },
+      { id: 'dip_6', question: 'How do you prefer solving technical machinery or software defects?', options: ['Root-cause analysis using diagnostic instruments', 'Following schematic diagrams & standard operating manuals', 'Collaborating with senior technicians & engineers', 'Trial and error with rapid prototype testing'] },
+      { id: 'dip_7', question: 'Where do you see your engineering career in 5 years?', options: ['Senior Design Engineer / R&D Specialist', 'Plant Operations & Production Manager', 'Independent Engineering Contractor / Business Owner', 'Global Technical Consultant'] }
     );
   } else if (level === 'UNDERGRADUATE') {
     pool.push(
-      { id: 'ug_1', question: 'What is your primary focus for your final year / post-graduation?', options: ['Campus placement / Tech corporate job', 'Master degree (M.Tech / MS / MBA)', 'Competitive Govt exams (GATE / CAT / UPSC)', 'Core research / Startup venture'] },
-      { id: 'ug_2', question: 'Which domain specialization aligns best with your career goals?', options: [`${branch.degree || 'Engineering'} Core Technical`, 'Data Science, AI & Analytics', 'Management, Product & Operations', 'Interdisciplinary & Emerging Fields'] },
-      { id: 'ug_3', question: 'How do you prefer to demonstrate your skills to recruiters?', options: ['End-to-end practical projects / GitHub portfolio', 'High test scores in entrance exams', 'Internship experience & recommendations', 'Research papers & published work'] },
-      { id: 'ug_4', question: 'What environment suits your long-term career growth?', options: ['Global tech multinational corporation', 'High-growth fast-paced startup', 'Government enterprise / Public sector', 'Top academic / R&D institute'] }
+      { id: 'ug_1', question: 'What is your primary focus for your final year / post-graduation?', options: ['Campus placement in top tech / corporate multinationals', 'Master’s degree (M.Tech / MS / MBA) in India or abroad', 'Competitive Govt exams (GATE / CAT / UPSC / PSU)', 'Core product research / launching a tech startup'] },
+      { id: 'ug_2', question: 'Which domain specialization aligns best with your career ambitions?', options: [`${branch.degree || 'Engineering'} Core Technical Architecture`, 'Data Science, Artificial Intelligence & Machine Learning', 'Product Management, Business Strategy & Operations', 'Interdisciplinary Emerging Technologies (IoT, Blockchain, Quantum)'] },
+      { id: 'ug_3', question: 'How do you prefer to demonstrate your domain expertise to recruiters?', options: ['End-to-end practical projects & open-source GitHub portfolio', 'High percentile test scores in competitive entrance assessments', 'Internship experience, client work & industrial recommendations', 'Research papers & published technical conference proceedings'] },
+      { id: 'ug_4', question: 'What environment suits your long-term career growth?', options: ['Global tech multinational with structured growth pathways', 'High-growth, fast-paced startup with high ownership', 'Public Sector Enterprise (PSU) / Central Civil Services', 'Top tier academic / R&D research laboratory'] },
+      { id: 'ug_5', question: 'What is your strategy for upskilling in modern technologies?', options: ['Building real-world microservices & production-ready apps', 'Pursuing accredited cloud / security / data certifications', 'Participating in competitive hackathons & coding leagues', 'Reading research papers & following open-source frameworks'] },
+      { id: 'ug_6', question: 'In a leadership scenario, how do you guide team deliverables?', options: ['Architecting the technical blueprint and delegating modules', 'Aligning business priorities and unblocking dependencies', 'Mentoring junior members on code quality and best practices', 'Leading by example and doing deep-dive technical sprints'] },
+      { id: 'ug_7', question: 'What is your salary and role expectation 3 years post-graduation?', options: ['Senior Software / Systems Architect (₹18L - ₹35L+ CTC)', 'Product / Strategy Consultant (₹15L - ₹28L CTC)', 'Core Specialist / Medical / Legal Consultant', 'Founder / Technical Co-founder of funded startup'] }
     );
   } else {
     pool.push(
-      { id: 'pg_1', question: 'What is the primary driving force behind your advanced studies / research?', options: ['Domain mastery & original research output', 'Senior executive / leadership roles in industry', 'Academic professorship & teaching', 'Specialized consulting & advisory'] },
-      { id: 'pg_2', question: 'Which outcome do you prioritize in your next career phase?', options: ['High-impact international publication / patents', 'Leading product development teams', 'Securing high-tier industry executive roles', 'Grant funding & institutional research'] },
-      { id: 'pg_3', question: 'How do you approach complex multi-disciplinary problems?', options: ['Deep domain-specific literature & theory', 'Data-driven experimental methodology', 'Cross-functional collaborative strategy', 'Prototyping & rapid iteration'] }
+      { id: 'pg_1', question: 'What is the primary driving force behind your advanced studies / research?', options: ['Deep domain mastery & original research publication', 'Senior executive & director leadership roles in industry', 'Academic professorship & university teaching', 'Specialized corporate consulting & high-level advisory'] },
+      { id: 'pg_2', question: 'Which outcome do you prioritize in your next career phase?', options: ['High-impact international patents & research publications', 'Leading cross-functional product development teams', 'Securing high-tier industry executive roles (VP/Director)', 'Grant funding, venture capital & institutional labs'] },
+      { id: 'pg_3', question: 'How do you approach complex multi-disciplinary problems?', options: ['Deep domain-specific literature review & rigorous theory', 'Data-driven experimental methodology & simulation', 'Cross-functional collaborative strategy & enterprise roadmap', 'Rapid functional prototyping & agile stakeholder feedback'] },
+      { id: 'pg_4', question: 'What is your target employment sector after post-graduation?', options: ['Global enterprise R&D research labs (Google/Microsoft/CSIR)', 'Strategic management consulting & investment banking', 'Leading universities & federal research institutes', 'DeepTech startup innovation & commercialization'] },
+      { id: 'pg_5', question: 'How do you prefer disseminating your research or technical expertise?', options: ['Peer-reviewed academic journals & international summits', 'Executive strategy presentations to corporate boards', 'Building open-source tools & developer communities', 'Filing patents and tech-transfer licensing'] },
+      { id: 'pg_6', question: 'What is your approach towards team mentorship and research guidance?', options: ['Guiding thesis formulation and experimental rigor', 'Setting clear milestones and operational deliverables', 'Fostering innovation sprints and independent exploration', 'Connecting mentees with industry leaders and sponsors'] },
+      { id: 'pg_7', question: 'Where do you aim to establish your professional legacy in 10 years?', options: ['Chief Technology / Science Officer (CTO/CSO)', 'Tenured Professor & Dean at a premier university', 'Recognized global authority & industry Fellow', 'Serial Tech Entrepreneur with global patents'] }
     );
   }
 
-  // Shuffle pool and return 3 distinct questions
+  // Shuffle pool and return 7 distinct questions
   const shuffled = pool.sort(() => 0.5 - Math.random());
-  return shuffled.slice(0, 3).map((q, idx) => ({
+  return shuffled.slice(0, 7).map((q, idx) => ({
     ...q,
     id: `q_fall_${Date.now()}_${idx + 1}`
   }));
@@ -661,6 +683,10 @@ Return ONLY valid JSON — no markdown, no code blocks, just raw JSON.
     }
   } catch (err) {
     console.warn('⚠️ Gemini AI call failed or timed out. Generating rule-based fallback roadmap:', err);
+    parsed = generateFallback(ctx, examToUse, degreeToUse);
+  }
+
+  if (!parsed || !parsed.stages || !Array.isArray(parsed.stages) || parsed.stages.length === 0) {
     parsed = generateFallback(ctx, examToUse, degreeToUse);
   }
 

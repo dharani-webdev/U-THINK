@@ -110,11 +110,11 @@ export default function SpecializationDetailView({
                 <button 
                     key={s.id} 
                     onClick={() => {
-                      if (typeof onNavigateToJobExplorer === 'function') {
-                        onNavigateToJobExplorer(s.roles?.[0] || s.name || '');
+                      if (typeof onNavigateToSpec === 'function') {
+                        onNavigateToSpec(s.id);
                       }
                     }}
-                    className="text-left bg-white border border-slate-100 p-4 rounded-2xl shadow-sm hover:border-emerald-200 transition-colors"
+                    className="text-left bg-white border border-slate-100 p-4 rounded-2xl shadow-sm hover:border-emerald-200 transition-colors cursor-pointer"
                 >
                   <h5 className="font-bold text-slate-900 text-sm mb-1">{s.name}</h5>
                   <p className="text-xs text-slate-500 font-medium">{s.category} • {s.overlapCount} overlapping subjects</p>
